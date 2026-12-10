@@ -1,11 +1,11 @@
 {
- "build": 4,
- "notes": "rev4: four new overlays (Trader Joe's vs Cracker Barrel, church membership, college degrees, electric cars).",
+ "build": 5,
+ "notes": "rev5: removed the Trader Joe's vs Cracker Barrel map.",
  "minApk": 23,
  "apk": {
   "code": 24,
   "name": "3.3",
   "url": "https://raw.githubusercontent.com/vadoiski/votemap-data/main/app/VoterMap.apk",
-  "notes": "rev4: four new overlays (Trader Joe's vs Cracker Barrel, church membership, college degrees, electric cars)."
+  "notes": "rev5: removed the Trader Joe's vs Cracker Barrel map."
  }
 }
