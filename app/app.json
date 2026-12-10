@@ -1,11 +1,11 @@
 {
- "build": 5,
- "notes": "rev5: removed the Trader Joe's vs Cracker Barrel map.",
+ "build": 6,
+ "notes": "rev6: compare two maps side by side in the Overlays tab.",
  "minApk": 23,
  "apk": {
   "code": 24,
   "name": "3.3",
   "url": "https://raw.githubusercontent.com/vadoiski/votemap-data/main/app/VoterMap.apk",
-  "notes": "rev5: removed the Trader Joe's vs Cracker Barrel map."
+  "notes": "rev6: compare two maps side by side in the Overlays tab."
  }
 }

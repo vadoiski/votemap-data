@@ -21,7 +21,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow:hidden}
 #map{position:fixed;inset:0}
 #map svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
-.c{stroke:var(--stroke);stroke-width:.25;vector-effect:non-scaling-stroke}
+.c,.c2{stroke:var(--stroke);stroke-width:.25;vector-effect:non-scaling-stroke}
 .c:hover{stroke:var(--ink);stroke-width:1.2}
 .c.sel{stroke:var(--ink);stroke-width:2.2}
 .st{fill:none;stroke:var(--stroke);stroke-width:1.3;vector-effect:non-scaling-stroke;pointer-events:none}
@@ -70,6 +70,15 @@ body.hunt #m-lead,body.hunt #m-ind,body.fa #m-lead,body.fa #m-ind,body.ov #m-lea
 #cardshow{position:fixed;right:12px;top:12px;z-index:3;display:none;box-shadow:0 4px 16px rgb(0 0 0/.15)}
 body.min #card{display:none}body.min #cardshow{display:block}
 @media(min-width:761px){#map{right:364px}body.min #map{right:0}}
+#cmpbar{display:none;margin-top:8px;align-items:center;gap:8px;font-size:13px}body.ov #cmpbar{display:flex}
+#cmpsel{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:0 10px;font:inherit;font-size:14px}
+#map2{position:fixed;display:none;inset:0}#map2 svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+body.cmp #map2{display:block}
+#leg2{position:fixed;left:12px;bottom:140px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12px;width:250px;z-index:2}
+#leg2 .ramp{height:10px;border-radius:4px;margin:6px 0 3px}#leg2 .ends{display:flex;justify-content:space-between;color:var(--mute)}
+.mlab{display:none}body.cmp .mlab{display:block;position:absolute;right:8px;top:8px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}
+body.cmp #map,body.cmp #map2{border:1px solid var(--line);border-radius:12px}
+@media(max-width:760px){#leg2{display:none}}
 #load{position:fixed;inset:0;display:grid;place-items:center;font-size:15px;color:var(--mute);z-index:1}
 @media(max-width:760px){
  header{padding:10px 12px}h1{font-size:18px}.sub{display:none}
@@ -116,7 +125,7 @@ button.ghost{border-color:var(--line)}
 #cardmin{background:var(--chip);border:0;color:var(--mute)}
 #cardshow{background:var(--chiphi);border:1px solid var(--line);box-shadow:0 8px 24px var(--shadow)}
 #tip{box-shadow:0 8px 24px var(--shadow)}
-.c:hover{stroke:var(--hl);stroke-width:1}.c.sel{stroke:var(--hl);stroke-width:2}
+.c:hover,.c2:hover{stroke:var(--hl);stroke-width:1}.c.sel,.c2.sel{stroke:var(--hl);stroke-width:2}
 #card::-webkit-scrollbar{width:6px}#card::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:3px}
 #card{scrollbar-width:thin;scrollbar-color:var(--thumb) transparent}
 @media(max-width:760px){
@@ -203,7 +212,7 @@ button.ghost{border-color:var(--line)}
 </head>
 <body>
 <div id="load">Loading the county map…</div>
-<div id="map"></div>
+<div id="map"><div class="mlab" id="mlab1"></div></div><div id="map2"><div class="mlab" id="mlab2"></div><div id="leg2"></div></div>
 <header>
  <div class="tabs" role="tablist" aria-label="Map topic"><button id="t-vote" role="tab" aria-selected="true">Voters</button><button id="t-hunt" role="tab" aria-selected="false">Hunting</button><button id="t-fa" role="tab" aria-selected="false">Firearms</button><button id="t-ov" role="tab" aria-selected="false">Overlays</button><button id="gear" aria-label="Settings" title="Settings">⚙</button></div>
  <h1 id="ttl">Who's registered where</h1>
@@ -219,6 +228,7 @@ button.ghost{border-color:var(--line)}
   <button id="m-hunt" aria-pressed="false" hidden>Hunting licenses</button>
   <button id="f-6" class="fab" aria-pressed="true">All NFA items</button><button id="f-3" class="fab" aria-pressed="false">Suppressors</button><button id="f-4" class="fab" aria-pressed="false">SBRs</button><button id="f-5" class="fab" aria-pressed="false">SBSs</button><button id="f-7" class="fab" aria-pressed="false">Sales (background checks)</button>
   <button id="o-church" class="ovb" aria-pressed="false">⛪ Church membership</button><button id="o-col" class="ovb" aria-pressed="false">🎓 College degrees</button><button id="o-ev" class="ovb" aria-pressed="false">🔌 Electric cars</button><button id="o-rain" class="ovb" aria-pressed="true">🌧️ Rainfall</button><button id="o-snow" class="ovb" aria-pressed="false">❄️ Snowfall</button><button id="o-temp" class="ovb" aria-pressed="false">🌡️ Temperature</button><button id="o-tor" class="ovb" aria-pressed="false">🌪️ Tornadoes</button><button id="o-shark" class="ovb" aria-pressed="false">🦈 Shark bites</button><button id="o-bear" class="ovb" aria-pressed="false">🐻 Bear attacks</button><button id="o-gun" class="ovb" aria-pressed="false">Gun deaths</button><button id="o-so" class="ovb" aria-pressed="false">Sex offender registry</button>
+  <div id="cmpbar"><label for="cmpsel">Compare with</label><select id="cmpsel"><option value="">Off (one map)</option><option value="pres">2024 presidential vote</option><option value="reg">Party registration lead</option></select></div>
   <button id="reset" class="ghost">Whole US</button>
  </div>
 </header>
@@ -265,7 +275,8 @@ const svg=d3.select('#map').append('svg').attr('viewBox','0 0 975 610').attr('pr
 const defs=svg.append('defs');
 defs.append('pattern').attr('id','hatch').attr('width',5).attr('height',5).attr('patternUnits','userSpaceOnUse').attr('patternTransform','rotate(45)').append('rect').attr('width',1.2).attr('height',5).attr('fill','rgba(255,255,255,.55)');
 const g=svg.append('g'),gc=g.append('g'),gs=g.append('g'),gp=g.append('g');
-const zoom=d3.zoom().scaleExtent([1,60]).on('zoom',e=>{g.attr('transform',e.transform);gp.selectAll('circle').attr('r',5/e.transform.k);defs.select('#hatch').attr('patternTransform',`rotate(45) scale(${1/e.transform.k})`)});
+let svg2=null,g2=null,CMP='',SYNC=0,US=null;
+const zoom=d3.zoom().scaleExtent([1,60]).on('zoom',e=>{g.attr('transform',e.transform);if(svg2&&!SYNC){g2.attr('transform',e.transform);svg2.node().__zoom=e.transform}gp.selectAll('circle').attr('r',5/e.transform.k);defs.select('#hatch').attr('patternTransform',`rotate(45) scale(${1/e.transform.k})`)});
 svg.call(zoom).on('dblclick.zoom',null);
 
 let leadColor=d3.scaleDiverging(d3.piecewise(d3.interpolateLab,['#e0463d','#9b3a35','#3b3f47','#2f5ea8','#4d8ef0'])).domain([-0.45,0,0.45]);
@@ -273,7 +284,7 @@ let indColor=d3.scaleSequential(d3.piecewise(d3.interpolateLab,['#2a2d33','#7a57
 function share(v){const t=v[0]+v[1]+v[2]+v[3];return{t,d:v[0]/t,r:v[1]/t,u:v[2]/t,o:v[3]/t}}
 function dataFor(id){const st=id.slice(0,2),s=REG.states[st];const c=REG.counties[id];return c?{v:c,kind:'county',s}:{v:s?.v,kind:s?.kind||'none',s}}
 function fill(id){if(!GAME&&mode==='ov')return ovFill(id);if(GAME)return GAME.t===id?css('--acc'):GAME.hl&&GAME.hl.has(id.slice(0,2))?css('--ghs'):css('--na');if(mode==='fa'){const cs=coSale(id);if(cs)return faColor()(cs.r);const r=faRate(id.slice(0,2));return r==null?css('--na'):faColor()(r)}if(mode==='hunt'){const r=huntRate(id.slice(0,2));return r==null?css('--na'):huntColor(r)}const x=dataFor(id);if(!x.v)return css('--na');const s=share(x.v);return mode==='lead'?leadColor(s.d-s.r):indColor(s.u)}
-function paint(){if(GAME){gc.selectAll('path').attr('fill',d=>fill(d.id));hatch.attr('fill','none');$('legend').style.display='none';return}$('legend').style.display='';gc.selectAll('path').attr('fill',d=>fill(d.id));hatch.attr('fill',d=>mode==='hunt'||mode==='fa'||mode==='ov'||REG.counties[d.id]?'none':'url(#hatch)');legend()}
+function paint(){document.body.classList.toggle('cmp',!!CMP&&mode==='ov'&&!GAME);cmpLayout();if(CMP&&mode==='ov'&&!GAME){buildMap2();paint2()}if(GAME){gc.selectAll('path').attr('fill',d=>fill(d.id));hatch.attr('fill','none');$('legend').style.display='none';return}$('legend').style.display='';gc.selectAll('path').attr('fill',d=>fill(d.id));hatch.attr('fill',d=>mode==='hunt'||mode==='fa'||mode==='ov'||REG.counties[d.id]?'none':'url(#hatch)');legend()}
 let hatch;
 
 function legend(){const L=$('legend');if(mode==='ov'){ovLegend(L);return}if(mode==='fa'){const c=faColor(),mx=c.domain()[1];const st=d3.range(0,1.01,.1).map(t=>c(t*mx));L.innerHTML=`<b>${FK===7?`Gun sale background checks per 1,000 residents, ${NICS.period}`:`Registered ${FA_T[FK][1]} per 1,000 residents, by state`}</b><div class="ramp" style="background:linear-gradient(90deg,${st.join(',')})"></div><div class="ends"><span>0</span><span>${(mx/2).toFixed(mx<10?1:0)}</span><span>${mx.toFixed(mx<10?1:0)}+</span></div><div style="font-size:12px;color:var(--mute);margin-top:4px">${FK===7?"Checks, not guns sold. States by FBI data; Utah counties by Utah BCI 2025, the only state that publishes counties.":"ATF reports these by state only."}</div>`;return}if(mode==='hunt'){const st=d3.range(0,1.01,.1).map(t=>huntColor(t*250));L.innerHTML=`<b>Hunting license holders per 1,000 residents, by state</b><div class="ramp" style="background:linear-gradient(90deg,${st.join(',')})"></div><div class="ends"><span>0</span><span>125</span><span>250+</span></div><div style="font-size:12px;color:var(--mute);margin-top:4px">Tap a county for details. County figures are available for Virginia only.</div>`;return}const stops=mode==='lead'?d3.range(0,1.01,.1).map(t=>leadColor(-0.45+0.9*t)):d3.range(0,1.01,.1).map(t=>indColor(0.05+0.55*t));
@@ -346,7 +357,7 @@ function swing(id){if(!PRES)return'';
 function showCounty(id,extra){const st=id.slice(0,2);const f=byId.get(id);const x=dataFor(id);const nm=f?.properties.name||'';const isCity=/^(51[5-9]|24510|29510|32510)/.test(id)||/city/i.test(nm);
  const label=st==='11'?'Washington, DC':nm+(st==='22'?' Parish':st==='02'?'':isCity?'':' County');
  const big=CITY[id];const popTxt=p=>p>=1e6?(p/1e6).toFixed(1)+' million':p>=1e4?Math.round(p/1e3)+',000':fmt(Math.round(p/100)*100);
- VIEW={t:'co',id,extra};if(mode==='ov'){$('cb').innerHTML=`<h2>${esc(label)}</h2><p class="where">${esc(NAMES[st]?.[0]||'')}${extra?' · '+esc(extra):''}</p>`+ovCard(id,st);gc.selectAll('path').classed('sel',d=>d.id===id);sel=id;return}if(mode==='fa'){$('cb').innerHTML=`<h2>${esc(label)}</h2><p class="where">${esc(NAMES[st]?.[0]||'')}${extra?' · '+esc(extra):''}</p>`+(FK===7?saleCounty(id,st):'<span class="tag">State totals</span>')+faState(st);gc.selectAll('path').classed('sel',d=>d.id===id);sel=id;return}if(mode==='hunt'){$('cb').innerHTML=`<h2>${esc(label)}</h2><p class="where">${esc(NAMES[st]?.[0]||'')}${extra?' · '+esc(extra):''}</p>`+huntCounty(id,label,st);gc.selectAll('path').classed('sel',d=>d.id===id);sel=id;return}
+ VIEW={t:'co',id,extra};if(mode==='ov'){$('cb').innerHTML=`<h2>${esc(label)}</h2><p class="where">${esc(NAMES[st]?.[0]||'')}${extra?' · '+esc(extra):''}</p>`+ovCard(id,st).replace(/(<p class="note">)/,cmpRow(id)+'$1');gc.selectAll('path').classed('sel',d=>d.id===id);sel=id;if(g2)g2.selectAll('path.c2').classed('sel',d=>d.id===id);return}if(mode==='fa'){$('cb').innerHTML=`<h2>${esc(label)}</h2><p class="where">${esc(NAMES[st]?.[0]||'')}${extra?' · '+esc(extra):''}</p>`+(FK===7?saleCounty(id,st):'<span class="tag">State totals</span>')+faState(st);gc.selectAll('path').classed('sel',d=>d.id===id);sel=id;return}if(mode==='hunt'){$('cb').innerHTML=`<h2>${esc(label)}</h2><p class="where">${esc(NAMES[st]?.[0]||'')}${extra?' · '+esc(extra):''}</p>`+huntCounty(id,label,st);gc.selectAll('path').classed('sel',d=>d.id===id);sel=id;return}
  let h=`<h2>${esc(label)}</h2><p class="where">${esc(NAMES[st]?.[0]||'')}${extra?' · '+esc(extra):''}</p>`+(big?`<p class="lead">Largest city: <b>${esc(big[0])}</b> <span style="color:var(--mute)">(about ${popTxt(big[1])} people)</span></p>`:'');
  if(!x.v){h+='<p class="note">No registration data for this area.</p>'}
  else if(x.kind==='county'){h+=leadLine(x.v)+rows(x.v)+srcNote(x.s,'county')+`<p class="note"><button class="ghost" id="stbtn">See all of ${esc(NAMES[st][0])}</button></p>`}
@@ -376,7 +387,7 @@ function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('votema
 function idbGet(k){return Promise.race([idbGet0(k),new Promise(r=>setTimeout(()=>r(null),1500))])}
 async function idbGet0(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
 async function idbSet(k,v){try{const d=await idb();await new Promise(r=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=r;t.onerror=r})}catch(e){}}
-const APP_BUILD=5;//BUILD
+const APP_BUILD=6;//BUILD
 window.__BUILD=APP_BUILD;
 const APP_URL=DATA_URL.replace(/data\/$/,'app/');
 const BASE_MAN=()=>window.__DATAMAN||BUILT_MANIFEST;
@@ -412,7 +423,7 @@ function hover(e,d){if(GAME){tip.style.display='none';return}if(mode==='ov'){tip
  tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+14)+'px'}
 
 Promise.all([getData('counties-albers-10m.json',1),getData('reg.json',1),getData('cities.json',1).catch(()=>({})),getData('pres.json',1).catch(()=>null),getData('race.json',1).catch(()=>null),getData('hunt.json',1).catch(()=>null),getData('nfa.json',1).catch(()=>null),getData('nics.json',1).catch(()=>null),getData('ov.json',1).catch(()=>null),getData('life.json',1).catch(()=>null)]).then(([us,reg,cit,pres,race,hunt,nfa,nics,ov,life])=>{OV=ov;if(OV)OV.life=life;NFA=nfa;NICS=nics;RACE=race;HUNT=hunt;
- REG=reg;CITY=cit;PRES=pres;counties=topojson.feature(us,us.objects.counties).features;states=topojson.feature(us,us.objects.states).features;
+ REG=reg;CITY=cit;PRES=pres;US=us;counties=topojson.feature(us,us.objects.counties).features;states=topojson.feature(us,us.objects.states).features;
  counties.forEach(f=>f._b=path.bounds(f));byId=new Map(counties.map(f=>[f.id,f]));
  gc.selectAll('path').data(counties).join('path').attr('class','c').attr('d',path)
   .on('mousemove',hover).on('mouseleave',()=>tip.style.display='none')
@@ -428,7 +439,7 @@ const TABS={vote:["Who's registered where",'Democrats, Republicans and independe
 function setTab(t){if(GAME){GAME=null;gc.selectAll('path').classed('ghl',false)}['vote','hunt','fa','ov'].forEach(k=>$('t-'+k).setAttribute('aria-selected',String(k===t)));document.body.classList.toggle('hunt',t==='hunt');document.body.classList.toggle('ov',t==='ov');document.body.classList.toggle('fa',t==='fa');$('ttl').textContent=TABS[t][0];$('sub').textContent=TABS[t][1];setMode(TABS[t][2])}
 $('t-vote').onclick=()=>setTab('vote');$('t-hunt').onclick=()=>{if(HUNT)setTab('hunt')};$('t-fa').onclick=()=>{if(NFA)setTab('fa')};
 [6,3,4,5,7].forEach(k=>$('f-'+k).onclick=()=>{FK=k;[6,3,4,5,7].forEach(j=>$('f-'+j).setAttribute('aria-pressed',String(j===k)));paint();rerender()});
-function setMin(m){document.body.classList.toggle('min',m);try{localStorage.setItem('cardmin',m?'1':'')}catch(e){}}
+function setMin(m){document.body.classList.toggle('min',m);cmpLayout();try{localStorage.setItem('cardmin',m?'1':'')}catch(e){}}
 $('cardmin').onclick=()=>setMin(true);$('cardshow').onclick=()=>setMin(false);
 $('f').addEventListener('submit',e=>{e.preventDefault();search($('q').value)});
 function setMode(m){const was=mode;mode=m;['lead','ind','hunt'].forEach(k=>$('m-'+k).setAttribute('aria-pressed',String(k===m)));paint();const g=x=>x==='hunt'||x==='fa'||x==='ov'?x:'v';if(g(was)!==g(m))rerender()}
@@ -511,6 +522,7 @@ function ovUS(){if(!OV)return '<h2>United States</h2><p class="note">Overlay dat
  return `<h2>United States</h2><p class="where">${o.q}</p><span class="tag">${o.t}</span>${extra}<p class="lead">Highest: ${top}.</p><p class="lead">Tap a ${o.lv==='c'?'county':'state'} for details.</p><p class="note">${o.note}</p>`}
 ['rain','snow','temp','tor','shark','bear','gun','so','church','col','ev'].forEach(k=>$('o-'+k).onclick=()=>{OK=k;['rain','snow','temp','tor','shark','bear','gun','so','church','col','ev'].forEach(j=>$('o-'+j).setAttribute('aria-pressed',String(j===k)));paint();rerender()});
 $('t-ov').onclick=()=>setTab('ov');
+{const s=$('cmpsel');Object.entries(OVD).filter(([k])=>k!=='tj').forEach(([k,o])=>{const op=document.createElement('option');op.value=k;op.textContent=o.t;s.appendChild(op)});s.onchange=()=>setCmp(s.value)}
 
 const VERSES=[["John 3:16", "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."], ["Psalm 23:1", "The LORD is my shepherd; I shall not want."], ["Philippians 4:13", "I can do all things through Christ which strengtheneth me."], ["Proverbs 3:5–6", "Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths."], ["Jeremiah 29:11", "For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end."], ["Romans 8:28", "And we know that all things work together for good to them that love God, to them who are the called according to his purpose."], ["Isaiah 40:31", "But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint."], ["Joshua 1:9", "Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest."], ["Psalm 46:1", "God is our refuge and strength, a very present help in trouble."], ["Matthew 11:28", "Come unto me, all ye that labour and are heavy laden, and I will give you rest."], ["Psalm 118:24", "This is the day which the LORD hath made; we will rejoice and be glad in it."], ["2 Timothy 1:7", "For God hath not given us the spirit of fear; but of power, and of love, and of a sound mind."], ["Psalm 119:105", "Thy word is a lamp unto my feet, and a light unto my path."], ["Matthew 6:33", "But seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you."], ["Philippians 4:6", "Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God."], ["Isaiah 41:10", "Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee; yea, I will uphold thee with the right hand of my righteousness."], ["Galatians 6:9", "And let us not be weary in well doing: for in due season we shall reap, if we faint not."], ["Psalm 37:4", "Delight thyself also in the LORD; and he shall give thee the desires of thine heart."], ["Hebrews 11:1", "Now faith is the substance of things hoped for, the evidence of things not seen."], ["Micah 6:8", "He hath shewed thee, O man, what is good; and what doth the LORD require of thee, but to do justly, and to love mercy, and to walk humbly with thy God?"], ["Lamentations 3:22–23", "It is of the LORD's mercies that we are not consumed, because his compassions fail not. They are new every morning: great is thy faithfulness."], ["Psalm 27:1", "The LORD is my light and my salvation; whom shall I fear? the LORD is the strength of my life; of whom shall I be afraid?"], ["John 14:27", "Peace I leave with you, my peace I give unto you: not as the world giveth, give I unto you. Let not your heart be troubled, neither let it be afraid."], ["Romans 15:13", "Now the God of hope fill you with all joy and peace in believing, that ye may abound in hope, through the power of the Holy Ghost."], ["Psalm 121:1–2", "I will lift up mine eyes unto the hills, from whence cometh my help. My help cometh from the LORD, which made heaven and earth."], ["Proverbs 16:3", "Commit thy works unto the LORD, and thy thoughts shall be established."], ["1 Peter 5:7", "Casting all your care upon him; for he careth for you."], ["Matthew 5:16", "Let your light so shine before men, that they may see your good works, and glorify your Father which is in heaven."], ["Psalm 34:8", "O taste and see that the LORD is good: blessed is the man that trusteth in him."], ["James 1:5", "If any of you lack wisdom, let him ask of God, that giveth to all men liberally, and upbraideth not; and it shall be given him."], ["Deuteronomy 31:6", "Be strong and of a good courage, fear not, nor be afraid of them: for the LORD thy God, he it is that doth go with thee; he will not fail thee, nor forsake thee."], ["Psalm 55:22", "Cast thy burden upon the LORD, and he shall sustain thee: he shall never suffer the righteous to be moved."], ["Colossians 3:23", "And whatsoever ye do, do it heartily, as to the Lord, and not unto men;"], ["Nahum 1:7", "The LORD is good, a strong hold in the day of trouble; and he knoweth them that trust in him."], ["Psalm 19:14", "Let the words of my mouth, and the meditation of my heart, be acceptable in thy sight, O LORD, my strength, and my redeemer."], ["John 8:12", "Then spake Jesus again unto them, saying, I am the light of the world: he that followeth me shall not walk in darkness, but shall have the light of life."], ["Matthew 5:9", "Blessed are the peacemakers: for they shall be called the children of God."], ["Proverbs 18:10", "The name of the LORD is a strong tower: the righteous runneth into it, and is safe."], ["Psalm 91:1", "He that dwelleth in the secret place of the most High shall abide under the shadow of the Almighty."], ["Isaiah 26:3", "Thou wilt keep him in perfect peace, whose mind is stayed on thee: because he trusteth in thee."], ["1 John 4:19", "We love him, because he first loved us."], ["Ecclesiastes 3:1", "To every thing there is a season, and a time to every purpose under the heaven:"], ["Romans 5:8", "But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us."], ["Psalm 100:4", "Enter into his gates with thanksgiving, and into his courts with praise: be thankful unto him, and bless his name."], ["2 Corinthians 5:7", "For we walk by faith, not by sight."], ["Hebrews 13:8", "Jesus Christ the same yesterday, and to day, and for ever."], ["Psalm 145:18", "The LORD is nigh unto all them that call upon him, to all that call upon him in truth."], ["Matthew 7:7", "Ask, and it shall be given you; seek, and ye shall find; knock, and it shall be opened unto you:"], ["John 16:33", "These things I have spoken unto you, that in me ye might have peace. In the world ye shall have tribulation: but be of good cheer; I have overcome the world."], ["Zephaniah 3:17", "The LORD thy God in the midst of thee is mighty; he will save, he will rejoice over thee with joy; he will rest in his love, he will joy over thee with singing."], ["Psalm 16:11", "Thou wilt shew me the path of life: in thy presence is fulness of joy; at thy right hand there are pleasures for evermore."], ["1 Thessalonians 5:16–18", "Rejoice evermore. Pray without ceasing. In every thing give thanks: for this is the will of God in Christ Jesus concerning you."], ["Proverbs 17:22", "A merry heart doeth good like a medicine: but a broken spirit drieth the bones."], ["Numbers 6:24–26", "The LORD bless thee, and keep thee: The LORD make his face shine upon thee, and be gracious unto thee: The LORD lift up his countenance upon thee, and give thee peace."], ["Psalm 30:5", "For his anger endureth but a moment; in his favour is life: weeping may endure for a night, but joy cometh in the morning."], ["Mark 9:23", "Jesus said unto him, If thou canst believe, all things are possible to him that believeth."], ["Psalm 139:14", "I will praise thee; for I am fearfully and wonderfully made: marvellous are thy works; and that my soul knoweth right well."], ["Ephesians 2:8", "For by grace are ye saved through faith; and that not of yourselves: it is the gift of God:"], ["Romans 12:12", "Rejoicing in hope; patient in tribulation; continuing instant in prayer;"], ["Matthew 5:14", "Ye are the light of the world. A city that is set on an hill cannot be hid."]];
 function verseNow(){let s=null;try{s=JSON.parse(localStorage.getItem('verse')||'null')}catch(e){}const now=Date.now();
@@ -565,6 +577,33 @@ async function checkUpdates(manual){if(!window.__APP||!DATA_URL)return;DSTAT='Ch
  if($('set').classList.contains('on'))drawData()}
 $('apkgo').onclick=()=>{const a=appInfo();if(a&&a.apk&&a.apk.url)location.href=a.apk.url};$('apkno').onclick=()=>$('apkup').classList.remove('on');
 const WEEK=7*864e5;if(window.__APP&&DATA_URL){const lc=Date.parse(lsGet('lastcheck')||0)||0;if(Date.now()-lc>WEEK)setTimeout(()=>checkUpdates(false),2500)}
+
+const CMPN={pres:'2024 presidential vote',reg:'Party registration lead'};
+function cmpName(k){return CMPN[k]||OVD[k]?.t||''}
+function cmpVal(k,id){if(k==='pres'){const a=PRES?.m?.[id];const v=a?a[a.length-1]:null;return v==null?null:v/100}
+ if(k==='reg'){const x=dataFor(id);if(!x.v)return null;const s=share(x.v);return s.d-s.r}
+ const o=OK;OK=k;const v=OV?ovVal(id,id.slice(0,2)):null;OK=o;return v}
+function cmpFill(id){const k=CMP;if(k==='pres'||k==='reg'){const v=cmpVal(k,id);return v==null?css('--na'):leadColor(v)}const o=OK;OK=k;const c=ovFill(id);OK=o;return c}
+function cmpText(k,id){const v=cmpVal(k,id);if(v==null)return 'No data';if(k==='pres'||k==='reg'){const p=Math.round(Math.abs(v)*100);return p===0?'Even':(v>0?'D+':'R+')+p}return `${OVD[k].f(v)} ${OVD[k].u}`}
+function cmpLegend(){const L=$('leg2'),k=CMP;if(!L||!k)return;if(k==='pres'||k==='reg'){const st=d3.range(-.45,.4501,.09).map(t=>leadColor(t));L.innerHTML=`<b>${k==='pres'?'2024 presidential vote, margin by county':'Party registration lead, by county'}</b><div class="ramp" style="background:linear-gradient(90deg,${st.join(',')})"></div><div class="ends"><span>R +45</span><span>even</span><span>D +45</span></div>${k==='reg'?'<div style="font-size:12px;color:var(--mute);margin-top:4px">States without party registration show a modeled statewide estimate.</div>':'<div style="font-size:12px;color:var(--mute);margin-top:4px">Official county results, Nov 2024.</div>'}`}else{const o=OK;OK=k;ovLegend(L);OK=o}
+ $('mlab1').textContent=OVD[OK]?.t||'';$('mlab2').textContent=cmpName(k)}
+function buildMap2(){if(svg2)return;svg2=d3.select('#map2').insert('svg',':first-child').attr('viewBox','0 0 975 610').attr('preserveAspectRatio','xMidYMid meet');g2=svg2.append('g');
+ g2.append('g').selectAll('path').data(counties).join('path').attr('class','c2').attr('d',path)
+  .on('mousemove',(e,d)=>{tip.innerHTML=`<b>${esc(d.properties.name)}, ${NAMES[d.id.slice(0,2)]?.[1]||''}</b><br>${esc(cmpName(CMP))}: ${esc(cmpText(CMP,d.id))}`;tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+14)+'px'})
+  .on('mouseleave',()=>tip.style.display='none').on('click',(e,d)=>{if(GAME)return;gp.selectAll('*').remove();showCounty(d.id)});
+ g2.append('path').datum(topojson.mesh(US,US.objects.states,(a,b)=>a!==b)).attr('class','st').attr('d',path);
+ svg2.call(d3.zoom().scaleExtent([1,60]).on('zoom',e=>{if(SYNC)return;SYNC=1;g2.attr('transform',e.transform);svg.call(zoom.transform,e.transform);SYNC=0}));
+ const t=d3.zoomTransform(svg.node());g2.attr('transform',t);svg2.node().__zoom=t}
+function cmpLayout(){const M=$('map'),N=$('map2');if(!document.body.classList.contains('cmp')){for(const e of [M,N])e.removeAttribute('style');return}
+ const W=innerWidth,H=innerHeight,mob=W<=760,hd=document.querySelector('header').getBoundingClientRect(),cd=$('card').getBoundingClientRect(),cv=!document.body.classList.contains('min'),gap=8;
+ let L,T,Rr,B;if(mob){L=6;Rr=6;T=hd.bottom+6;B=cv?H-cd.top+6:70}else{L=hd.right+12;T=12;Rr=cv?W-cd.left+12:76;B=12}
+ const w=W-L-Rr,ht=H-T-B,side=Math.min((w-gap)/2/975,ht/610)>Math.min(w/975,(ht-gap)/2/610);
+ const set=(e,l,t,ww,hh)=>{e.style.cssText=`left:${l}px;top:${t}px;width:${ww}px;height:${hh}px;right:auto;bottom:auto`};
+ if(side){const pw=(w-gap)/2;set(M,L,T,pw,ht);set(N,L+pw+gap,T,pw,ht)}else{const ph=(ht-gap)/2;set(M,L,T,w,ph);set(N,L,T+ph+gap,w,ph)}}
+addEventListener('resize',()=>cmpLayout());try{const ro=new ResizeObserver(()=>{if(document.body.classList.contains('cmp'))cmpLayout()});ro.observe($('card'));ro.observe(document.querySelector('header'))}catch(e){}
+function paint2(){if(!CMP||!svg2)return;g2.selectAll('path.c2').attr('fill',d=>cmpFill(d.id)).classed('sel',d=>d.id===sel);cmpLegend()}
+function setCmp(k){CMP=k;if(k&&!counties)return;document.body.classList.toggle('cmp',!!k&&mode==='ov');cmpLayout();if(k){buildMap2();paint2()}rerender()}
+function cmpRow(id){if(!CMP||!id)return '';return `<div class="row" style="border-top:1px solid var(--line);margin-top:8px"><span></span><b>${esc(cmpName(CMP))}</b><span class="n">${esc(cmpText(CMP,id).replace(/ (of|per|a year|year-round).*$/,''))}</span><span class="p"></span></div>`}
 function buildScales(){const L=LIGHT();
  leadColor=d3.scaleDiverging(L?d3.piecewise(d3.interpolateLab,['#d23b33','#efa59d','#f3f2ef','#a6c0ec','#2563c9']):d3.piecewise(d3.interpolateLab,['#e0463d','#9b3a35','#3b3f47','#2f5ea8','#4d8ef0'])).domain([-0.45,0,0.45]);
  indColor=d3.scaleSequential(L?d3.interpolateYlOrBr:d3.piecewise(d3.interpolateLab,['#2a2d33','#7a5718','#f2b53c'])).domain([0.05,0.6]);
