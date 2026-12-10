@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voter Registration Map</title>
+<meta name="claude:search" content="An interactive map of the United States showing how voters are registered by party in every county: Democrats, Republicans, independents and others. Search a ZIP code, city or county to zoom in and see its breakdown. A blue-to-red map with a side card of counts and shares, like an election-night county map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+<style>
+/* VOICE: a newspaper graphics desk on election night, calm and exact.
+   IDEA: the county results map from a printed broadsheet, made touchable.
+   PICTURE: the full-bleed county map itself, blue to red, with independents as their own lens.
+   COLOUR and TYPE: paper white or ink night; party blue #2563c9, party red #d23b33, independent amber #d99a1e; Libre Franklin.
+   LAYOUT: map fills the screen; search floats top-left; a results card docks right on desktop and as a bottom sheet on phones. */
+:root{color-scheme:dark;--bg:#0c0f13;--card:rgb(20 24 30/.94);--solid:#14181e;--ink:#e6e8eb;--mute:#9097a1;--line:#252b33;--chip:#1c2128;--chiphi:#2a313b;--hov:#343c47;--acc:#6aa5ff;--pressbg:rgb(106 165 255/.16);--pressfg:#cfe0ff;--soft:#d5d8dc;--note:#7d848e;--thumb:#2f3640;--hl:#fff;--ghs:#3a4656;--shadow:rgb(0 0 0/.45);--dem:#3d7fe6;--rep:#e0463d;--ind:#e3a532;--oth:#7a8089;--na:#1d2127;--stroke:#0c0f13}
+:root[data-theme=light]{color-scheme:light;--bg:#eef0f3;--card:rgb(255 255 255/.95);--solid:#fff;--ink:#16191d;--mute:#5d646e;--line:#dde1e6;--chip:#f1f3f6;--chiphi:#e3e7ec;--hov:#d6dbe2;--acc:#2563c9;--pressbg:rgb(37 99 201/.1);--pressfg:#1d4f9f;--soft:#2b3036;--note:#6a717b;--thumb:#c9ced5;--hl:#111;--ghs:#b8c4d6;--shadow:rgb(20 30 50/.12);--dem:#2563c9;--rep:#d23b33;--ind:#d99a1e;--oth:#8b8f96;--na:#dcdfe4;--stroke:#ffffff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow:hidden}
+#map{position:fixed;inset:0}
+#map svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.c{stroke:var(--stroke);stroke-width:.25;vector-effect:non-scaling-stroke}
+.c:hover{stroke:var(--ink);stroke-width:1.2}
+.c.sel{stroke:var(--ink);stroke-width:2.2}
+.st{fill:none;stroke:var(--stroke);stroke-width:1.3;vector-effect:non-scaling-stroke;pointer-events:none}
+.pin{fill:var(--ink);stroke:var(--bg);stroke-width:2;vector-effect:non-scaling-stroke}
+header{position:fixed;top:12px;left:12px;width:min(400px,calc(100% - 24px));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px 12px;box-shadow:0 6px 24px rgb(0 0 0/.12);z-index:3}
+h1{font-size:22px;line-height:1.1;margin:0 0 4px;font-weight:800;text-wrap:balance}
+.sub{font-size:13px;color:var(--mute);margin:0 0 10px}
+form{display:flex;gap:6px}
+input{flex:1;font:16px inherit;font-family:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+button{font:600 15px "Libre Franklin",system-ui,sans-serif;border:0;border-radius:10px;padding:0 14px;min-height:44px;background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--ind);outline-offset:2px}
+#msg{font-size:13px;color:var(--mute);min-height:18px;margin-top:6px}
+.tabs{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;margin:-2px 0 10px}
+.tabs button{flex:1;min-height:36px;font-size:14px;font-weight:700;border-radius:8px;background:transparent;color:var(--mute);border:0}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+body.hunt #m-lead,body.hunt #m-ind,body.fa #m-lead,body.fa #m-ind,body.ov #m-lead,body.ov #m-ind{display:none}
+.ovb{display:none}body.ov .ovb{display:inline-block}
+.fab{display:none}body.fa .fab{display:inline-block}
+.modes{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.modes button{min-height:36px;font-size:13px;padding:0 10px}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.modes button[aria-pressed=false]{background:transparent;color:var(--ink);border:1px solid var(--line)}
+#card{position:fixed;right:12px;top:12px;width:340px;max-height:calc(100% - 24px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 6px 24px rgb(0 0 0/.12);z-index:3}
+#card h2{font-size:26px;line-height:1.1;margin:0;font-weight:800}
+#card .where{color:var(--mute);font-size:14px;margin:2px 0 12px}
+.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:4px 0 14px}
+.bar i{display:block;height:100%}
+.row{display:grid;grid-template-columns:14px 1fr auto auto;gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.row b{font-weight:600}.row .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .p{text-align:right;font-weight:800;min-width:54px;font-variant-numeric:tabular-nums}
+.dot{width:12px;height:12px;border-radius:3px;align-self:center}
+.lead{font-size:15px;margin:0 0 6px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.note a{color:inherit}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--na);margin-bottom:8px}
+#legend{position:fixed;left:12px;bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12px;z-index:2;width:250px}
+#legend .ramp{height:10px;border-radius:4px;margin:6px 0 3px}
+#legend .ends{display:flex;justify-content:space-between;color:var(--mute)}
+#legend .na{display:flex;gap:6px;align-items:center;margin-top:6px;color:var(--mute)}
+#legend .na span{width:14px;height:10px;border-radius:2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M0 6L6 0' stroke='%23888' stroke-width='1.2'/%3E%3C/svg%3E"),var(--na)}
+#zoombtns{position:fixed;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;z-index:2}
+#zoombtns button{width:44px;padding:0;font-size:20px}
+#tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;z-index:4;display:none;box-shadow:0 4px 14px rgb(0 0 0/.15);white-space:nowrap}
+#cardmin{position:sticky;top:0;float:right;width:36px;height:36px;min-height:36px;padding:0;font-size:22px;line-height:1;margin:-6px -6px 0 8px;border-radius:50%;background:var(--card);z-index:1}
+#cardshow{position:fixed;right:12px;top:12px;z-index:3;display:none;box-shadow:0 4px 16px rgb(0 0 0/.15)}
+body.min #card{display:none}body.min #cardshow{display:block}
+@media(min-width:761px){#map{right:364px}body.min #map{right:0}}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:15px;color:var(--mute);z-index:1}
+@media(max-width:760px){
+ header{padding:10px 12px}h1{font-size:18px}.sub{display:none}
+ #card{top:auto;bottom:0;left:0;right:0;width:auto;max-height:46%;border-radius:16px 16px 0 0}
+ #legend{top:auto;bottom:auto;display:none}
+ #zoombtns{top:auto;bottom:calc(46% + 12px)}
+ body.min #zoombtns{bottom:72px}
+ #card h2{font-size:21px}
+ #cardshow{top:auto;bottom:16px;right:50%;transform:translateX(50%)}
+}
+
+/* dark, cleaner pass */
+body{font-size:15px}
+header,#card,#legend,#tip{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+header{border-radius:16px;padding:12px 14px 10px;box-shadow:0 10px 30px var(--shadow)}
+#card{border-radius:16px;box-shadow:0 10px 30px var(--shadow);padding:18px}
+h1{font-size:19px;letter-spacing:-.01em}
+.sub{font-size:12.5px;line-height:1.45}
+input{background:var(--chip);border-color:var(--line);font-size:15px;min-height:42px;border-radius:12px}
+input::placeholder{color:var(--note)}
+input:focus{border-color:var(--acc);outline:none}
+button{background:var(--chiphi);color:var(--ink);font-size:14px;border-radius:12px;min-height:42px}
+button:hover{background:var(--hov)}
+button.ghost{border-color:var(--line)}
+:focus-visible{outline:2px solid var(--acc)}
+.tabs{background:var(--chip);border:0;border-radius:12px;padding:3px}
+.tabs button{min-height:34px;font-size:13.5px;font-weight:600;background:transparent}
+.tabs button[aria-selected=true]{background:var(--chiphi);color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+.modes{gap:6px;margin-top:6px}
+.modes button{min-height:32px;font-size:12.5px;font-weight:600;padding:0 12px;border-radius:99px}
+.modes button[aria-pressed=true]{background:var(--pressbg);color:var(--pressfg);border:1px solid rgb(106 165 255/.55)}
+.modes button[aria-pressed=false]{background:transparent;color:var(--mute);border:1px solid var(--line)}
+.modes #reset{margin-left:auto;color:var(--mute)}
+#msg{font-size:12px;min-height:0}#msg:empty{display:none}
+#card h2{font-size:24px;letter-spacing:-.01em}
+#card .where{font-size:13px}
+.bar{height:14px;border-radius:99px;margin:6px 0 12px;background:var(--chip)}
+.row{border-top-color:rgb(255 255 255/.06);font-size:14px;padding:6px 0}
+.lead{font-size:14.5px;color:var(--soft)}.lead b{color:var(--ink)}
+.note{font-size:12px;color:var(--note);line-height:1.5}
+.tag{background:var(--chip);color:var(--mute);font-weight:600;border:1px solid var(--line)}
+#legend{border-radius:14px;box-shadow:0 10px 30px var(--shadow)}
+#zoombtns button{width:42px;min-height:42px;border-radius:12px;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(12px)}
+#cardmin{background:var(--chip);border:0;color:var(--mute)}
+#cardshow{background:var(--chiphi);border:1px solid var(--line);box-shadow:0 8px 24px var(--shadow)}
+#tip{box-shadow:0 8px 24px var(--shadow)}
+.c:hover{stroke:var(--hl);stroke-width:1}.c.sel{stroke:var(--hl);stroke-width:2}
+#card::-webkit-scrollbar{width:6px}#card::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:3px}
+#card{scrollbar-width:thin;scrollbar-color:var(--thumb) transparent}
+@media(max-width:760px){
+ header{top:8px;left:8px;width:calc(100% - 16px);padding:8px 10px;border-radius:14px}
+ header h1{display:none}
+ .tabs{margin:0 0 8px}
+ .modes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:6px -10px 0;padding:0 10px}
+ .modes::-webkit-scrollbar{display:none}
+ .modes button{flex:none}
+ #card{border-radius:18px 18px 0 0;padding:22px 16px 16px;border-bottom:0}
+ #card::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--thumb)}
+ #card h2{font-size:20px}
+}
+
+.tabs{align-items:stretch}
+#gear{flex:0 0 38px;min-height:34px;padding:0;background:transparent;color:var(--mute);font-size:18px;border-radius:9px}
+#gear:hover{background:var(--chiphi);color:var(--ink)}
+#set{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:rgb(0 0 0/.45);padding:16px}
+#set.on{display:grid}
+#set .box{width:min(420px,100%);max-height:calc(100% - 32px);overflow:auto;background:var(--solid);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 20px 50px var(--shadow)}
+#set h3{margin:0;font-size:20px}
+#set h4{margin:18px 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:700}
+#set .top{display:flex;align-items:center;justify-content:space-between}
+#set .x{width:36px;min-height:36px;padding:0;border-radius:50%;background:var(--chip);color:var(--mute);font-size:18px}
+.seg{display:flex;background:var(--chip);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:38px;background:transparent;color:var(--mute);font-size:14px}
+.seg button[aria-pressed=true]{background:var(--chiphi);color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+.game{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px;background:var(--chip)}
+.game .gi{font-size:26px;line-height:1}
+.game div{flex:1}.game b{display:block;font-size:15px}.game span{font-size:12.5px;color:var(--mute)}
+.game button{min-height:36px;padding:0 16px;background:var(--acc);color:#fff;border-radius:99px}
+.gq{font-size:17px;font-weight:700;margin:6px 0 12px;line-height:1.35}
+.gopts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gopts button{min-height:52px;font-size:15px;border:1px solid var(--line);background:var(--chip);white-space:normal;line-height:1.2;padding:6px 10px}
+.gopts button.ok{background:rgb(46 160 90/.22);border-color:#2ea05a;color:var(--ink)}
+.gopts button.no{background:rgb(224 70 61/.2);border-color:#e0463d;color:var(--ink)}
+.gopts button:disabled{cursor:default}
+.gres{margin:12px 0 0;font-size:14px;color:var(--soft);min-height:20px}
+.gbar{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:4px}
+.gnext{display:flex;gap:8px;margin-top:12px}.gnext button{flex:1}
+.gnext .pri{background:var(--acc);color:#fff}
+
+[id^=best-]:not(:empty){display:block;margin-top:3px;color:var(--acc)!important;font-weight:600}
+#hist{margin-top:10px}
+#hist svg{width:100%;height:auto;display:block}
+#hist .ax text{fill:var(--mute);font-size:10px}#hist .ax line,#hist .ax path{stroke:var(--line)}
+#hist .grid line{stroke:var(--line);stroke-dasharray:2 3}
+.hstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 6px}
+.hstats div{background:var(--chip);border-radius:10px;padding:8px;text-align:center}
+.hstats b{display:block;font-size:18px;font-variant-numeric:tabular-nums}.hstats span{font-size:11px;color:var(--mute)}
+.hkey{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:4px}.hkey i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.hlist{font-size:12.5px;color:var(--mute);margin-top:10px}.hlist div{display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid var(--line)}.hlist b{color:var(--ink);font-variant-numeric:tabular-nums}
+.hempty{font-size:13px;color:var(--mute);padding:14px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+#hclear{margin-top:10px;min-height:34px;font-size:12.5px;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:99px;padding:0 14px}
+
+.dsum{background:var(--chip);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13.5px}
+.dsum b{color:var(--ink)}.dsum div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.dsum span{color:var(--mute)}
+#dchk{margin-top:8px;min-height:34px;font-size:12.5px;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:99px;padding:0 14px}
+.dlist{margin-top:8px}.dlist .di{padding:8px 2px;border-top:1px solid var(--line);font-size:13px}
+.dlist .di b{display:block;font-size:13.5px}.dlist .di span{color:var(--mute);font-size:12px;display:block}.dlist .di em{font-style:normal;color:var(--acc);font-size:12px}
+.dst{font-size:12px;color:var(--mute);margin-top:6px;min-height:16px}
+.c.ghl{stroke:var(--acc)!important;stroke-width:2.5!important}
+
+#verse{position:fixed;inset:0;z-index:12;display:none;place-items:center;background:rgb(0 0 0/.55);padding:20px}
+#verse.on{display:grid}
+#apkup{position:fixed;inset:0;z-index:11;display:none;place-items:center;background:rgb(0 0 0/.5);padding:20px}#apkup.on{display:grid}#apkup .vbox{width:min(360px,100%);background:var(--solid);border:1px solid var(--line);border-radius:20px;padding:22px;text-align:center}#apkup .vk{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);font-weight:700;margin:0 0 10px}#apkgo{background:var(--acc);color:#fff;border-radius:99px;min-width:200px}#apkno{display:block;margin:10px auto 0;background:transparent;border:0;color:var(--mute)}
+#say{position:fixed;inset:0;z-index:13;display:none;place-items:center;background:rgb(0 0 0/.45);padding:20px}#say.on{display:grid}
+#say .vbox{width:min(340px,100%);background:var(--solid);border:1px solid var(--line);border-radius:20px;padding:24px 22px 20px;box-shadow:0 20px 50px var(--shadow);text-align:center}
+#say p{margin:0 0 18px;font:700 24px/1.3 Georgia,"Times New Roman",serif;color:var(--ink)}#say button{min-width:120px;background:var(--acc);color:#fff;border-radius:99px}
+#verse .vbox{width:min(400px,100%);background:var(--solid);border:1px solid var(--line);border-radius:20px;padding:22px 22px 18px;box-shadow:0 20px 50px var(--shadow);text-align:center}
+#verse .vk{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);font-weight:700;margin:0 0 12px}
+#verse blockquote{margin:0;font:400 19px/1.55 Georgia,"Times New Roman",serif;color:var(--ink)}
+#verse .vr{margin:14px 0 18px;font-weight:700;color:var(--mute);font-size:14px}
+#verse button{min-width:120px;background:var(--acc);color:#fff;border-radius:99px}
+#verse .vs{font-size:11px;color:var(--note);margin-top:12px}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--chip)}
+.vrow span{font-size:14px}.vrow small{display:block;font-size:12px;color:var(--mute)}
+.sw{position:relative;width:46px;min-width:46px;height:28px;min-height:28px;border-radius:99px;padding:0;background:var(--chiphi);border:1px solid var(--line)}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mute);transition:left .15s}
+.sw[aria-checked=true]{background:var(--acc)}.sw[aria-checked=true]::after{left:21px;background:#fff}
+#vshow{margin-top:8px;min-height:34px;font-size:12.5px;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:99px;padding:0 14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="load">Loading the county map…</div>
+<div id="map"></div>
+<header>
+ <div class="tabs" role="tablist" aria-label="Map topic"><button id="t-vote" role="tab" aria-selected="true">Voters</button><button id="t-hunt" role="tab" aria-selected="false">Hunting</button><button id="t-fa" role="tab" aria-selected="false">Firearms</button><button id="t-ov" role="tab" aria-selected="false">Overlays</button><button id="gear" aria-label="Settings" title="Settings">⚙</button></div>
+ <h1 id="ttl">Who's registered where</h1>
+ <p class="sub" id="sub">Democrats, Republicans and independents in every US county. Drag, zoom, or tap a county.</p>
+ <form id="f" role="search">
+  <input id="q" type="search" placeholder="ZIP, city, county, or address with ZIP" aria-label="Search by ZIP code, city or county" autocomplete="off">
+  <button type="submit">Go</button>
+ </form>
+ <div id="msg" aria-live="polite"></div>
+ <div class="modes" role="group" aria-label="Map colour">
+  <button id="m-lead" aria-pressed="true">Party lead</button>
+  <button id="m-ind" aria-pressed="false">Independents</button>
+  <button id="m-hunt" aria-pressed="false" hidden>Hunting licenses</button>
+  <button id="f-6" class="fab" aria-pressed="true">All NFA items</button><button id="f-3" class="fab" aria-pressed="false">Suppressors</button><button id="f-4" class="fab" aria-pressed="false">SBRs</button><button id="f-5" class="fab" aria-pressed="false">SBSs</button><button id="f-7" class="fab" aria-pressed="false">Sales (background checks)</button>
+  <button id="o-rain" class="ovb" aria-pressed="true">🌧️ Rainfall</button><button id="o-snow" class="ovb" aria-pressed="false">❄️ Snowfall</button><button id="o-temp" class="ovb" aria-pressed="false">🌡️ Temperature</button><button id="o-tor" class="ovb" aria-pressed="false">🌪️ Tornadoes</button><button id="o-shark" class="ovb" aria-pressed="false">🦈 Shark bites</button><button id="o-bear" class="ovb" aria-pressed="false">🐻 Bear attacks</button><button id="o-gun" class="ovb" aria-pressed="false">Gun deaths</button><button id="o-so" class="ovb" aria-pressed="false">Sex offender registry</button>
+  <button id="reset" class="ghost">Whole US</button>
+ </div>
+</header>
+<aside id="card"><button id="cardmin" class="ghost" aria-label="Hide details" title="Hide details">−</button><div id="cb" aria-live="polite"></div></aside>
+<button id="cardshow" aria-label="Show details">Show details</button>
+<div id="legend"></div>
+<div id="zoombtns"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
+<div id="tip"></div>
+<div id="verse" role="dialog" aria-modal="true" aria-labelledby="vk"><div class="vbox"><p class="vk" id="vk">Verse of the day</p><blockquote id="vt"></blockquote><p class="vr" id="vr"></p><button id="vok">Amen</button><p class="vs">King James Version · a new verse every 24 hours</p></div></div>
+<div id="apkup" role="dialog" aria-modal="true" aria-labelledby="apkt"><div class="vbox"><p class="vk">App update</p><p id="apkt" style="font-weight:700;font-size:17px;margin:0 0 8px"></p><p id="apkn" style="color:var(--mute);font-size:13.5px;margin:0 0 16px"></p><button id="apkgo">Download and install</button><button id="apkno" class="lnk">Later</button></div></div>
+<div id="say" role="alertdialog" aria-modal="true" aria-labelledby="sayt"><div class="vbox"><p id="sayt">Say Christ is Lord</p><button id="sok">Amen</button></div></div>
+<div id="set" role="dialog" aria-modal="true" aria-labelledby="setttl"><div class="box">
+ <div class="top"><h3 id="setttl">Settings</h3><button class="x" id="setx" aria-label="Close settings">✕</button></div>
+ <h4>Appearance</h4>
+ <div class="seg" role="group" aria-label="Theme"><button id="th-dark" aria-pressed="true">🌙 Dark</button><button id="th-light" aria-pressed="false">☀️ Light</button></div>
+ <h4>Map data</h4>
+ <div id="dinfo"></div>
+ <div class="apponly"><h4>Daily verse</h4>
+ <button id="vshow">Show today's verse</button></div>
+ <h4>Minigames</h4>
+ <div class="game"><span class="gi">🗳️</span><div><b>Call the county</b><span>We zoom to a mystery county. Did it vote Republican or Democratic for president in 2024?</span><span id="best-cc"></span></div><button id="play-cc">Play</button></div>
+ <div class="game"><span class="gi">⚖️</span><div><b>State face-off</b><span>Two states, one question: which has more hunters, NFA items or gun checks per person?</span><span id="best-sf"></span></div><button id="play-sf">Play</button></div>
+ <div class="game"><span class="gi">📈</span><div><b>Swing guess</b><span>Did this county move toward Republicans or Democrats from 1992 to 2024?</span><span id="best-sw"></span></div><button id="play-sw">Play</button></div>
+ <h4>Your scores</h4>
+ <div class="seg" role="group" aria-label="Game shown in chart" id="hsel"><button data-k="all" aria-pressed="true">All</button><button data-k="cc" aria-pressed="false">County</button><button data-k="sf" aria-pressed="false">Face-off</button><button data-k="sw" aria-pressed="false">Swing</button></div>
+ <div id="hist"></div>
+</div></div>
+<script src="data.js"></script><script src="d3.min.js"></script>
+<script src="topojson-client.min.js"></script>
+<script>
+{
+const NAMES={"01":["Alabama","AL"],"02":["Alaska","AK"],"04":["Arizona","AZ"],"05":["Arkansas","AR"],"06":["California","CA"],"08":["Colorado","CO"],"09":["Connecticut","CT"],"10":["Delaware","DE"],"11":["District of Columbia","DC"],"12":["Florida","FL"],"13":["Georgia","GA"],"15":["Hawaii","HI"],"16":["Idaho","ID"],"17":["Illinois","IL"],"18":["Indiana","IN"],"19":["Iowa","IA"],"20":["Kansas","KS"],"21":["Kentucky","KY"],"22":["Louisiana","LA"],"23":["Maine","ME"],"24":["Maryland","MD"],"25":["Massachusetts","MA"],"26":["Michigan","MI"],"27":["Minnesota","MN"],"28":["Mississippi","MS"],"29":["Missouri","MO"],"30":["Montana","MT"],"31":["Nebraska","NE"],"32":["Nevada","NV"],"33":["New Hampshire","NH"],"34":["New Jersey","NJ"],"35":["New Mexico","NM"],"36":["New York","NY"],"37":["North Carolina","NC"],"38":["North Dakota","ND"],"39":["Ohio","OH"],"40":["Oklahoma","OK"],"41":["Oregon","OR"],"42":["Pennsylvania","PA"],"44":["Rhode Island","RI"],"45":["South Carolina","SC"],"46":["South Dakota","SD"],"47":["Tennessee","TN"],"48":["Texas","TX"],"49":["Utah","UT"],"50":["Vermont","VT"],"51":["Virginia","VA"],"53":["Washington","WA"],"54":["West Virginia","WV"],"55":["Wisconsin","WI"],"56":["Wyoming","WY"]};
+const ABBR=Object.fromEntries(Object.entries(NAMES).map(([k,v])=>[v[1],k]));
+const EST_SRC='L2 voter file and University of Florida Election Lab, as published by the Independent Voter Project (2026)';
+const EST_URL='https://independentvoterproject.org/voter-data';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const fmt=d3.format(','),pct=v=>(v*100).toFixed(1)+'%';
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const $=id=>document.getElementById(id);const LIGHT=()=>document.documentElement.dataset.theme==='light';
+let OV=null,OK='rain',GAME=null,NFA=null,NICS=null,FK=6,mode='lead',CITY={},PRES=null,RACE=null,HUNT=null,VIEW={t:'us'},REG,ZIPS=null,counties,states,byId,sel=null,pin;
+const proj=d3.geoAlbersUsa().scale(1300).translate([487.5,305]);
+const path=d3.geoPath();
+const svg=d3.select('#map').append('svg').attr('viewBox','0 0 975 610').attr('preserveAspectRatio','xMidYMid meet');
+const defs=svg.append('defs');
+defs.append('pattern').attr('id','hatch').attr('width',5).attr('height',5).attr('patternUnits','userSpaceOnUse').attr('patternTransform','rotate(45)').append('rect').attr('width',1.2).attr('height',5).attr('fill','rgba(255,255,255,.55)');
+const g=svg.append('g'),gc=g.append('g'),gs=g.append('g'),gp=g.append('g');
+const zoom=d3.zoom().scaleExtent([1,60]).on('zoom',e=>{g.attr('transform',e.transform);gp.selectAll('circle').attr('r',5/e.transform.k);defs.select('#hatch').attr('patternTransform',`rotate(45) scale(${1/e.transform.k})`)});
+svg.call(zoom).on('dblclick.zoom',null);
+
+let leadColor=d3.scaleDiverging(d3.piecewise(d3.interpolateLab,['#e0463d','#9b3a35','#3b3f47','#2f5ea8','#4d8ef0'])).domain([-0.45,0,0.45]);
+let indColor=d3.scaleSequential(d3.piecewise(d3.interpolateLab,['#2a2d33','#7a5718','#f2b53c'])).domain([0.05,0.6]);
+function share(v){const t=v[0]+v[1]+v[2]+v[3];return{t,d:v[0]/t,r:v[1]/t,u:v[2]/t,o:v[3]/t}}
+function dataFor(id){const st=id.slice(0,2),s=REG.states[st];const c=REG.counties[id];return c?{v:c,kind:'county',s}:{v:s?.v,kind:s?.kind||'none',s}}
+function fill(id){if(!GAME&&mode==='ov')return ovFill(id);if(GAME)return GAME.t===id?css('--acc'):GAME.hl&&GAME.hl.has(id.slice(0,2))?css('--ghs'):css('--na');if(mode==='fa'){const cs=coSale(id);if(cs)return faColor()(cs.r);const r=faRate(id.slice(0,2));return r==null?css('--na'):faColor()(r)}if(mode==='hunt'){const r=huntRate(id.slice(0,2));return r==null?css('--na'):huntColor(r)}const x=dataFor(id);if(!x.v)return css('--na');const s=share(x.v);return mode==='lead'?leadColor(s.d-s.r):indColor(s.u)}
+function paint(){if(GAME){gc.selectAll('path').attr('fill',d=>fill(d.id));hatch.attr('fill','none');$('legend').style.display='none';return}$('legend').style.display='';gc.selectAll('path').attr('fill',d=>fill(d.id));hatch.attr('fill',d=>mode==='hunt'||mode==='fa'||mode==='ov'||REG.counties[d.id]?'none':'url(#hatch)');legend()}
+let hatch;
+
+function legend(){const L=$('legend');if(mode==='ov'){ovLegend(L);return}if(mode==='fa'){const c=faColor(),mx=c.domain()[1];const st=d3.range(0,1.01,.1).map(t=>c(t*mx));L.innerHTML=`<b>${FK===7?`Gun sale background checks per 1,000 residents, ${NICS.period}`:`Registered ${FA_T[FK][1]} per 1,000 residents, by state`}</b><div class="ramp" style="background:linear-gradient(90deg,${st.join(',')})"></div><div class="ends"><span>0</span><span>${(mx/2).toFixed(mx<10?1:0)}</span><span>${mx.toFixed(mx<10?1:0)}+</span></div><div style="font-size:12px;color:var(--mute);margin-top:4px">${FK===7?"Checks, not guns sold. States by FBI data; Utah counties by Utah BCI 2025, the only state that publishes counties.":"ATF reports these by state only."}</div>`;return}if(mode==='hunt'){const st=d3.range(0,1.01,.1).map(t=>huntColor(t*250));L.innerHTML=`<b>Hunting license holders per 1,000 residents, by state</b><div class="ramp" style="background:linear-gradient(90deg,${st.join(',')})"></div><div class="ends"><span>0</span><span>125</span><span>250+</span></div><div style="font-size:12px;color:var(--mute);margin-top:4px">Tap a county for details. County figures are available for Virginia only.</div>`;return}const stops=mode==='lead'?d3.range(0,1.01,.1).map(t=>leadColor(-0.45+0.9*t)):d3.range(0,1.01,.1).map(t=>indColor(0.05+0.55*t));
+ L.innerHTML=`<b>${mode==='lead'?'Registration lead':'Share registered independent or unaffiliated'}</b><div class="ramp" style="background:linear-gradient(90deg,${stops.join(',')})"></div><div class="ends">${mode==='lead'?'<span>R +45</span><span>even</span><span>D +45</span>':'<span>5%</span><span>60%+</span>'}</div><div class="na"><span></span>No party registration: state-level estimate</div>`}
+
+function rows(v){const s=share(v);const P=[['Democrats',v[0],s.d,'--dem'],['Republicans',v[1],s.r,'--rep'],['Independent / unaffiliated',v[2],s.u,'--ind'],['Other parties',v[3],s.o,'--oth']];
+ return `<div class="bar">${P.map(p=>`<i style="width:${(p[2]*100).toFixed(2)}%;background:var(${p[3]})" title="${p[0]}"></i>`).join('')}</div>`+P.map(p=>`<div class="row"><span class="dot" style="background:var(${p[3]})"></span><b>${p[0]}</b><span class="n">${fmt(p[1])}</span><span class="p">${pct(p[2])}</span></div>`).join('')+`<div class="row"><span></span><b>Total registered</b><span class="n">${fmt(s.t)}</span><span class="p"></span></div>`}
+function leadLine(v){const s=share(v);const m=s.d-s.r;const who=m>0?'Democrats':'Republicans';return `<p class="lead"><b>${who} lead by ${Math.abs(m*100).toFixed(1)} points</b> among registered voters${s.u>Math.max(s.d,s.r)?', and independents outnumber both parties':''}.</p>`}
+function srcNote(s,kind){if(kind==='county'||kind==='state-county')return `<p class="note">Source: <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.src)}</a>, as of ${esc(s.asof)}.</p>`;
+ if(kind==='model')return `<p class="note">This state does not record party when people register. Figures are modeled statewide estimates from the ${EST_SRC} (<a href="${EST_URL}" target="_blank" rel="noopener">source</a>), not official counts, and are not available by county.</p>`;
+ return `<p class="note">This state registers by party, but county counts are not in the map yet. Statewide figures from the ${EST_SRC} (<a href="${EST_URL}" target="_blank" rel="noopener">source</a>).</p>`}
+const mg=m=>m==null?'n/a':m===0?'even':(m>0?'D+':'R+')+Math.abs(m).toFixed(0);
+function spark(a,Y,title,aria,note){if(!a)return'';const pts=Y.map((y,i)=>[y,a[i]]).filter(p=>p[1]!=null);if(pts.length<2)return'';
+ const f=pts[0],l=pts.at(-1),d=l[1]-f[1];const dir=Math.abs(d)<1?'Roughly no change':`Shifted <b style="color:var(${d>0?'--dem':'--rep'})">${Math.abs(d).toFixed(0)} points toward ${d>0?'Democrats':'Republicans'}</b>`;
+ const W=300,H=70,lo=Math.min(-20,...pts.map(p=>p[1]))-5,hi=Math.max(20,...pts.map(p=>p[1]))+5;const x=y=>8+(y-Y[0])/(Y.at(-1)-Y[0])*(W-16),yv=v=>6+(hi-v)/(hi-lo)*(H-22);
+ const line=pts.map(p=>`${x(p[0]).toFixed(1)},${yv(p[1]).toFixed(1)}`).join(' ');
+ const dots=pts.map(p=>`<circle cx="${x(p[0]).toFixed(1)}" cy="${yv(p[1]).toFixed(1)}" r="3.2" fill="var(${p[1]>=0?'--dem':'--rep'})"><title>${p[0]}: ${mg(p[1])}</title></circle>`).join('');
+ const labs=pts.map(p=>`<text x="${x(p[0]).toFixed(1)}" y="${H-2}" font-size="10" text-anchor="middle" fill="var(--mute)">'${String(p[0]).slice(2)}</text>`).join('');
+ const gap=pts.length<Y.length?` Years with an uncontested race or missing results are skipped.`:'';
+ return `<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px"><p class="lead" style="margin-bottom:2px"><b>${title}, ${f[0]} to ${l[0]}</b></p><p class="note" style="margin:0 0 4px">${dir}: ${mg(f[1])} in ${f[0]}, ${mg(l[1])} in ${l[0]}.</p><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${aria}"><rect x="0" y="${yv(hi)}" width="${W}" height="${yv(0)-yv(hi)}" fill="var(--dem)" opacity=".07"/><rect x="0" y="${yv(0)}" width="${W}" height="${yv(lo)-yv(0)}" fill="var(--rep)" opacity=".07"/><line x1="0" x2="${W}" y1="${yv(0)}" y2="${yv(0)}" stroke="var(--mute)" stroke-dasharray="3 3" stroke-width=".8"/><polyline points="${line}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>${dots}${labs}</svg><p class="note" style="margin-top:2px">${note}${gap}</p></div>`}
+const RG=[['w','White','#7d8796'],['b','Black','#7b4fa0'],['h','Hispanic or Latino','#2a9d8f'],['a','Asian or Pacific Islander','#d16ba5'],['o','Native American and other','#c4b8a3']];
+function raceBlock(id){if(!RACE||!RACE.c[id])return'';const A=RACE.c[id],pop=A[0],Y=[],a=[];A.slice(1).forEach((r,i)=>{if(r){Y.push(RACE.years[i]);a.push(r)}});if(!a.length)return'';const f=a[0],l=a.at(-1);
+ const pc=v=>v<1?'under 1%':v+'%';
+ const bar=(r,y)=>`<div style="display:flex;align-items:center;gap:6px;margin:2px 0"><span style="width:30px;font-size:11px;color:var(--mute)">${y}</span><div style="flex:1;display:flex;height:12px;border-radius:3px;overflow:hidden">${RG.map((g,i)=>`<span title="${g[1]} ${pc(r[i])}" style="width:${r[i]}%;background:${g[2]}"></span>`).join('')}</div></div>`;
+ const rows=RG.map((g,i)=>{const d=l[i]-f[i];return `<tr><td style="padding:3px 0"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${g[2]};margin-right:6px"></span>${g[1]}</td><td style="text-align:right">${pc(l[i])}</td><td style="text-align:right;color:var(--mute)">${Math.abs(d)<0.5?'about the same':(d>0?'+':'−')+Math.abs(d).toFixed(0)+' pts'}</td></tr>`}).join('');
+ let side='';if(PRES){const m=PRES.m[id],py=PRES.years;if(m){const p0=m[py.indexOf(Y[0])],p1=m.at(-1);if(p0!=null&&p1!=null){const d=p1-p0;const big=RG.map((g,i)=>[g[1],l[i]-f[i]]).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1]))[0];side=`<p class="note" style="margin:8px 0 0;color:var(--ink)"><b>Side by side, ${Y[0]} to ${py.at(-1)}:</b> the biggest population change was the ${big[0]} share, ${big[1]>=0?'up':'down'} ${Math.abs(big[1]).toFixed(0)} points. Over about the same years the presidential vote moved ${Math.abs(d)<1?'very little':Math.abs(d).toFixed(0)+' points toward '+(d>0?'Democrats':'Republicans')} (${mg(p0)} in ${Y[0]}, ${mg(p1)} in ${py.at(-1)}).</p>`}}}
+ return `<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px"><p class="lead" style="margin-bottom:2px"><b>Population by race and ethnicity, ${Y.at(-1)}</b></p><p class="note" style="margin:0 0 6px">About ${pop.toLocaleString()} residents of all ages, not just voters.</p>${a.map((r,i)=>bar(r,Y[i])).join('')}<table style="width:100%;font-size:13px;border-collapse:collapse;margin-top:6px"><tr style="color:var(--mute);font-size:11px"><td></td><td style="text-align:right">${Y.at(-1)}</td><td style="text-align:right">since ${Y[0]}</td></tr>${rows}</table>${side}<p class="note" style="margin-top:6px">Groups other than Hispanic or Latino count only non-Hispanic residents. These are Census Bureau population estimates (as of July 1 of each year, rounded to whole percents) for everyone who lives in the county, compiled by the National Cancer Institute's SEER program. Showing these changes next to the vote does not mean one caused the other. Turnout, age, who can vote, and how each group votes all differ.</p></div>`}
+let huntColor=d3.scaleSequential(d3.piecewise(d3.interpolateLab,['#232c29','#2d6a45','#8fdc8f'])).domain([0,250]).clamp(true);
+function huntRate(st){const h=HUNT&&HUNT.states[st];return h&&h.pop?h.h/h.pop*1000:null}
+function huntRank(st){const a=Object.keys(HUNT.states).filter(k=>HUNT.states[k].h).sort((x,y)=>huntRate(y)-huntRate(x));const n=a.indexOf(st)+1;if(!n)return'';const sf=(n%100>=11&&n%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th');return `, ${n}${sf} of ${a.length} states`}
+function huntTrend(t,Y){const pts=Y.map((y,i)=>[y,t[i]]).filter(p=>p[1]!=null);if(pts.length<2)return'';const mx=Math.max(...pts.map(p=>p[1]));const W=300,H=64;
+ return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="License holders by year">${pts.map((p,i)=>{const bw=W/pts.length-14,x=i*(W/pts.length)+7,h=(p[1]/mx)*(H-26);return `<rect x="${x}" y="${H-14-h}" width="${bw}" height="${h}" rx="2" fill="#4d9a52"/><text x="${x+bw/2}" y="${H-14-h-3}" font-size="10" text-anchor="middle" fill="var(--ink)">${p[1]>=1e6?(p[1]/1e6).toFixed(2)+'M':Math.round(p[1]/1e3)+'k'}</text><text x="${x+bw/2}" y="${H-2}" font-size="10" text-anchor="middle" fill="var(--mute)">${p[0]}</text>`}).join('')}</svg>`}
+function huntState(st,head){const h=HUNT&&HUNT.states[st];if(!h)return '<p class="note">No hunting license data for this area.</p>';if(!h.h)return `<p class="note">${esc(NAMES[st][0])} has no state hunting license program, so no licenses are reported.</p>`;
+ const r=huntRate(st);return `${head?'':`<p class="lead" style="margin-top:12px"><b>All of ${esc(NAMES[st][0])}</b></p>`}<p class="lead"><b>${fmt(h.h)} paid hunting license holders</b> in 2024, about ${Math.round(r)} per 1,000 residents${huntRank(st)}.</p>
+ <div class="row"><span></span><b>Licenses, tags, permits and stamps sold to residents</b><span class="n">${fmt(h.r)}</span><span class="p"></span></div>
+ <div class="row"><span></span><b>Sold to out-of-state hunters</b><span class="n">${fmt(h.n)}</span><span class="p"></span></div>
+ <div class="row"><span></span><b>Total paid by hunters</b><span class="n">$${fmt(Math.round(h.c))}</span><span class="p"></span></div>
+ <p class="lead" style="margin:12px 0 2px"><b>License holders over 30 years</b></p>${huntTrend(h.t,HUNT.years)}
+ <p class="note">Source: U.S. Fish and Wildlife Service certified hunting license data (apportionment year 2026, which covers licenses sold in 2024). A license holder is one person counted once, even if they bought several items. Holders include out-of-state hunters, so "per 1,000 residents" can run high in states that draw many visitors. Population: Census Bureau 2024 estimates.</p>`}
+function huntCounty(id,label,st){const n=HUNT.counties[id],cn=HUNT.cnote[st];let h='';
+ if(n!=null){const pop=RACE&&RACE.c[id]?RACE.c[id][0]:null;h+=`<p class="lead"><b>${fmt(n)} hunting licenses and permits</b> were sold at license agents in ${esc(label)} in ${cn.yr}${pop?`, about ${Math.round(n/pop*1000)} per 1,000 residents`:''}.</p><p class="note">Counts items sold, including combined hunting and fishing licenses, by where they were bought, not where the hunter lives. Another ${fmt(cn.online)} were sold online or by phone statewide and are not assigned to any county. Source: <a href="${cn.url}" target="_blank" rel="noopener">${esc(cn.src)}</a>.</p>`}
+ else h+=`<span class="tag">No county figures</span><p class="note">Hunting licenses are reported statewide, and no current county breakdown was found for ${esc(NAMES[st]?.[0]||'this state')}, so this shows the statewide numbers.</p>`;
+ return h+huntState(st)}
+const FA_T=[['Any other weapon','"any other weapons"','Disguised or unusual guns, such as pen guns and some smooth-bore pistols'],['Destructive device','destructive devices','Includes explosive devices and guns with a bore over half an inch'],['Machine gun','machine guns','Fully automatic firearms'],['Suppressor','suppressors','Silencers or mufflers'],['Short-barreled rifle (SBR)','short-barreled rifles','Rifle barrel under 16 inches or overall length under 26 inches'],['Short-barreled shotgun (SBS)','short-barreled shotguns','Shotgun barrel under 18 inches or overall length under 26 inches'],['All NFA items','NFA items',''],['Gun sale background checks','gun sale background checks','']];
+const FA_COL=['#8c6bb1','#6b6b6b','#b2182b','#2b8cbe','#e6550d','#31a354'];
+function faVal(st){if(FK===7){const y=NICS&&NICS.states[st];return y?y.s:null}const x=NFA&&NFA.states[st];return x?(FK===6?x.t:x.v[FK]):null}
+function coSale(id){const c=FK===7&&NICS&&NICS.counties[id];return c&&c[1]?{n:c[0],r:c[0]/c[1]*1000,pop:c[1]}:null}
+function faRate(st){const x=NFA&&NFA.states[st],v=faVal(st);return x&&v!=null?v/x.pop*1000:null}
+function faColor(){const r=Object.keys(NFA.states).filter(k=>k!=='11').map(faRate).filter(v=>v!=null).sort((a,b)=>a-b);const mx=r[Math.floor(r.length*0.9)];return d3.scaleSequential(LIGHT()?(FK===7?d3.interpolateOrRd:d3.interpolatePuRd):FK===7?d3.piecewise(d3.interpolateLab,['#2d2724','#a3432a','#ffb067']):d3.piecewise(d3.interpolateLab,['#29243a','#7c3a93','#f07dc8'])).domain([0,mx]).clamp(true)}
+function faRank(st){const a=Object.keys(NFA.states).filter(k=>faRate(k)!=null).sort((x,y)=>faRate(y)-faRate(x));const n=a.indexOf(st)+1;if(!n)return'';const sf=(n%100>=11&&n%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th');return `, ${n}${sf} of ${a.length} (50 states and DC)`}
+const FA_NOTE=`<p class="note">Source: ATF, <a href="https://www.atf.gov/media/30936/download" target="_blank" rel="noopener">Firearms Commerce in the United States, Statistical Update 2025</a>, Exhibit 8 (National Firearms Registration and Transfer Record, data as of June 2026). These are items registered under the National Firearms Act, counted by the state on the registration. One owner can hold many, and items held by licensed dealers, manufacturers and some agencies are included, which can make a few places, such as DC, look high. Ordinary rifles, pistols and shotguns have no national registry, so they are not counted here. ATF does not publish these by county. Population: Census Bureau 2024 estimates.</p>`;
+const SALE_NOTE=()=>`<p class="note"><b>These are background checks, not a count of guns sold.</b> FBI NICS checks run by licensed dealers for a sale, ${NICS.period}, counted by the state of the dealer. Shown: handgun, long gun, other and multiple-gun checks, plus checks for private sales where a state runs them. One check can cover several guns, private sales in many states need no check, and checks for carry or purchase permits are left out (they are shown separately, because they inflate states such as Illinois, Kentucky and Utah). This is the newest full year in the public machine-readable copy of the FBI tables (<a href="https://github.com/BuzzFeedNews/nics-firearm-background-checks" target="_blank" rel="noopener">BuzzFeed News mirror of FBI NICS data</a>, which ends Sep 2023). Population: Census Bureau 2024 estimates.</p><p class="note">County figures: only Utah publishes gun checks by county. Utah counties show the total of the four quarterly <a href="https://bci.utah.gov/firearm-transfers/history-overview-statistics/firearm-transfer-concealed-firearm-permit-statistics/" target="_blank" rel="noopener">Utah Bureau of Criminal Identification firearm checks by county</a> reports published for 2025. Utah runs its own checks, so these come from a different year and source than the state figures above. No other state publishes this by county.</p>`;
+function saleState(st,head){const y=NICS&&NICS.states[st];if(!y)return '<p class="note">No background check data for this area.</p>';const r=faRate(st);const L=['Handgun','Long gun','Other and multiple-gun','Private sale'],C=['#b2182b','#e6550d','#6b6b6b','#2b8cbe'];
+ return `${head?'':`<p class="lead" style="margin-top:12px"><b>All of ${esc(NAMES[st][0])}</b></p>`}<span class="tag">Background checks, not sales</span><p class="lead"><b>${fmt(y.s)} gun sale background checks</b> in ${NICS.period}, about ${r.toFixed(0)} per 1,000 residents${faRank(st)}.</p>
+ <div class="bar">${y.v.map((n,i)=>`<i style="width:${(n/y.s*100).toFixed(2)}%;background:${C[i]}"></i>`).join('')}</div>
+ ${y.v.map((n,i)=>`<div class="row"><span class="dot" style="background:${C[i]}"></span><b>${L[i]}</b><span class="n">${fmt(n)}</span><span class="p">${pct(n/y.s)}</span></div>`).join('')}
+ <div class="row"><span></span><b>Permit checks (not counted above)</b><span class="n">${fmt(y.p)}</span><span class="p"></span></div>
+ <div class="row"><span></span><b>All NICS checks</b><span class="n">${fmt(y.tot)}</span><span class="p"></span></div>`+SALE_NOTE()}
+function saleCounty(id,st){const c=coSale(id);if(!c)return `<p class="lead" style="margin-top:8px">No county figures: ${esc(NAMES[st]?.[0]||'This state')} does not publish gun sale checks by county. State totals below.</p>`;return `<span class="tag">County figures, Utah BCI 2025</span><p class="lead"><b>${fmt(c.n)} firearm checks</b> for gun transfers in 2025, about ${c.r.toFixed(0)} per 1,000 residents (population ${fmt(c.pop)}). Counted by the county of the dealer, so a county with a large store can look high.</p>`}
+function faState(st,head){if(FK===7)return saleState(st,head);const x=NFA&&NFA.states[st];if(!x)return '<p class="note">No ATF data for this area.</p>';const v=faVal(st);
+ return `${head?'':`<p class="lead" style="margin-top:12px"><b>All of ${esc(NAMES[st][0])}</b></p>`}<p class="lead"><b>${fmt(v)} registered ${FA_T[FK][1]}</b>, about ${faRate(st).toFixed(faRate(st)<10?1:0)} per 1,000 residents${faRank(st)}.</p>
+ <div class="bar">${x.v.map((n,i)=>`<i style="width:${(n/x.t*100).toFixed(2)}%;background:${FA_COL[i]}" title="${FA_T[i][0]}"></i>`).join('')}</div>
+ ${x.v.map((n,i)=>`<div class="row"><span class="dot" style="background:${FA_COL[i]}"></span><b title="${FA_T[i][2]}">${FA_T[i][0]}</b><span class="n">${fmt(n)}</span><span class="p">${pct(n/x.t)}</span></div>`).join('')}
+ <div class="row"><span></span><b>Total NFA items</b><span class="n">${fmt(x.t)}</span><span class="p"></span></div>`+FA_NOTE}
+function rerender(){if(VIEW.t==='co')showCounty(VIEW.id,VIEW.extra);else if(VIEW.t==='st')showState(VIEW.id);else showUS()}
+function swing(id){if(!PRES)return'';
+ return spark(PRES.m[id],PRES.years,'Presidential vote swing','Presidential margin by year','How the county voted for president (Democratic minus Republican share of all votes), not party registration.')
+ +spark(PRES.mm&&PRES.mm[id],PRES.myears||[],'Midterm vote swing (U.S. House)','Midterm House margin by year','Total votes for U.S. House candidates cast in the county in each midterm year, added across districts. Local candidates matter more here than in presidential races. 2026 county results are in for 14 states so far (AL, AZ, DE, ID, KY, LA, MI, MN, MS, OK, SC, SD, VT, WY; Michigan partly); other states will be added as they are certified and published.')
+ +`<p class="note" style="margin-top:6px">Sources: pmheideman U.S. county-level election results (Zenodo, CC BY 4.0) for 1992 to 2024; tonmcg county results and Data.gov fill in Alaska, Hawaii and DC for presidential years. 2026 House results: OpenElections, as compiled in leospecks/observable-midterm-plot, and the MIT Election Data + Science Lab 2026 precinct returns (Idaho, Louisiana), added up to counties. Louisiana's 5th and 6th districts go to runoffs on 12 December 2026.</p>`}
+function showCounty(id,extra){const st=id.slice(0,2);const f=byId.get(id);const x=dataFor(id);const nm=f?.properties.name||'';const isCity=/^(51[5-9]|24510|29510|32510)/.test(id)||/city/i.test(nm);
+ const label=st==='11'?'Washington, DC':nm+(st==='22'?' Parish':st==='02'?'':isCity?'':' County');
+ const big=CITY[id];const popTxt=p=>p>=1e6?(p/1e6).toFixed(1)+' million':p>=1e4?Math.round(p/1e3)+',000':fmt(Math.round(p/100)*100);
+ VIEW={t:'co',id,extra};if(mode==='ov'){$('cb').innerHTML=`<h2>${esc(label)}</h2><p class="where">${esc(NAMES[st]?.[0]||'')}${extra?' · '+esc(extra):''}</p>`+ovCard(id,st);gc.selectAll('path').classed('sel',d=>d.id===id);sel=id;return}if(mode==='fa'){$('cb').innerHTML=`<h2>${esc(label)}</h2><p class="where">${esc(NAMES[st]?.[0]||'')}${extra?' · '+esc(extra):''}</p>`+(FK===7?saleCounty(id,st):'<span class="tag">State totals</span>')+faState(st);gc.selectAll('path').classed('sel',d=>d.id===id);sel=id;return}if(mode==='hunt'){$('cb').innerHTML=`<h2>${esc(label)}</h2><p class="where">${esc(NAMES[st]?.[0]||'')}${extra?' · '+esc(extra):''}</p>`+huntCounty(id,label,st);gc.selectAll('path').classed('sel',d=>d.id===id);sel=id;return}
+ let h=`<h2>${esc(label)}</h2><p class="where">${esc(NAMES[st]?.[0]||'')}${extra?' · '+esc(extra):''}</p>`+(big?`<p class="lead">Largest city: <b>${esc(big[0])}</b> <span style="color:var(--mute)">(about ${popTxt(big[1])} people)</span></p>`:'');
+ if(!x.v){h+='<p class="note">No registration data for this area.</p>'}
+ else if(x.kind==='county'){h+=leadLine(x.v)+rows(x.v)+srcNote(x.s,'county')+`<p class="note"><button class="ghost" id="stbtn">See all of ${esc(NAMES[st][0])}</button></p>`}
+ else{h+=`<span class="tag">${x.kind==='model'?'All of '+esc(NAMES[st][0])+', estimated':'All of '+esc(NAMES[st][0])}</span>`+leadLine(x.v)+rows(x.v)+srcNote(x.s,x.kind)}
+ h+=raceBlock(id)+swing(id);$('cb').innerHTML=h;$('stbtn')?.addEventListener('click',()=>showState(st,true));
+ gc.selectAll('path').classed('sel',d=>d.id===id);sel=id}
+function showState(st,zoomTo){VIEW={t:'st',id:st};if(mode==='ov'){$('cb').innerHTML=`<h2>${esc(NAMES[st][0])}</h2><p class="where">Whole state</p>`+ovCard(null,st);gc.selectAll('path').classed('sel',false);if(zoomTo){const f=states.find(d=>d.id===st);if(f)zoomFeature(f)}return}if(mode==='fa'){$('cb').innerHTML=`<h2>${esc(NAMES[st][0])}</h2><p class="where">Whole state</p>`+faState(st,1);gc.selectAll('path').classed('sel',false);if(zoomTo){const f=states.find(d=>d.id===st);if(f)zoomFeature(f)}return}if(mode==='hunt'){$('cb').innerHTML=`<h2>${esc(NAMES[st][0])}</h2><p class="where">Whole state</p>`+huntState(st,1);gc.selectAll('path').classed('sel',false);if(zoomTo){const f=states.find(d=>d.id===st);if(f)zoomFeature(f)}return}const s=REG.states[st];if(!s)return;let h=`<h2>${esc(NAMES[st][0])}</h2><p class="where">Whole state</p>`;if(s.kind==='county')h+=leadLine(s.v)+rows(s.v)+srcNote(s,'state-county');else h+=`<span class="tag">${s.kind==='model'?'Statewide estimate':'Statewide total'}</span>`+leadLine(s.v)+rows(s.v)+srcNote(s,s.kind);
+ $('cb').innerHTML=h;gc.selectAll('path').classed('sel',false);if(zoomTo){const f=states.find(d=>d.id===st);if(f)zoomFeature(f)}}
+function showUS(){VIEW={t:'us'};if(mode==='ov'){$('cb').innerHTML=ovUS();return}if(mode==='fa'&&FK===7){let S=0,P=0,V=[0,0,0,0],PM=0;Object.entries(NICS.states).forEach(([k,y])=>{S+=y.s;PM+=y.p;y.v.forEach((n,i)=>V[i]+=n);P+=y.pop});const top=Object.keys(NICS.states).filter(k=>faRate(k)!=null).sort((x,y)=>faRate(y)-faRate(x)).slice(0,5).map(k=>`${NAMES[k][0]} (${faRate(k).toFixed(0)})`).join(', ');$('cb').innerHTML=`<h2>United States</h2><p class="where">Gun sale background checks, 50 states and DC</p><span class="tag">Background checks, not sales</span><p class="lead"><b>${fmt(S)} gun sale background checks</b> in ${NICS.period}, about ${Math.round(S/P*1000)} per 1,000 residents. Another ${fmt(PM)} checks were for carry or purchase permits and are not counted.</p><p class="lead">Most per 1,000 residents: ${top}.</p><p class="lead">Tap a state for its breakdown, or a Utah county for county figures.</p>`+SALE_NOTE();return}if(mode==='fa'){const T=Array(6).fill(0);let P=0;Object.values(NFA.states).forEach(x=>{x.v.forEach((n,i)=>T[i]+=n);P+=x.pop});const tot=T.reduce((a,b)=>a+b,0);const top=Object.keys(NFA.states).sort((x,y)=>faRate(y)-faRate(x)).slice(0,5).map(k=>`${NAMES[k][0]} (${faRate(k).toFixed(faRate(k)<10?1:0)})`).join(', ');$('cb').innerHTML=`<h2>United States</h2><p class="where">Registered NFA firearms and items, 50 states and DC</p><p class="lead"><b>${fmt(tot)} items registered</b> with ATF, about ${Math.round(tot/P*1000)} per 1,000 residents. Shown: ${FA_T[FK][1]}.</p><div class="bar">${T.map((n,i)=>`<i style="width:${(n/tot*100).toFixed(2)}%;background:${FA_COL[i]}"></i>`).join('')}</div>${T.map((n,i)=>`<div class="row"><span class="dot" style="background:${FA_COL[i]}"></span><b>${FA_T[i][0]}</b><span class="n">${fmt(n)}</span><span class="p">${pct(n/tot)}</span></div>`).join('')}<p class="lead" style="margin-top:10px">Most ${FA_T[FK][1]} per 1,000 residents: ${top}.</p>`+FA_NOTE;return}if(mode==='hunt'){const A=Object.entries(HUNT.states).filter(([k,v])=>v.h);const T=A.reduce((a,[k,v])=>a+v.h,0),P=Object.values(HUNT.states).reduce((a,v)=>a+(v.pop||0),0);const top=A.sort((x,y)=>huntRate(y[0])-huntRate(x[0])).slice(0,5).map(([k])=>`${NAMES[k][0]} (${Math.round(huntRate(k))})`).join(', ');$('cb').innerHTML=`<h2>United States</h2><p class="where">Hunting licenses, 50 states</p><p class="lead"><b>${fmt(T)} paid hunting license holders</b> in 2024, about ${Math.round(T/P*1000)} per 1,000 residents. A person who hunts in two states is counted in both.</p><p class="lead">Highest per 1,000 residents: ${top}.</p><p class="note">Map colour shows license holders per 1,000 residents in each state. States report license counts to the U.S. Fish and Wildlife Service, not by county. Virginia is the only state here with county figures (licenses sold by county of purchase). Tap a state or county for details.</p><p class="note">Source: U.S. Fish and Wildlife Service certified hunting license data, apportionment year 2026 (licenses sold in 2024).</p>`;return}const T=[0,0,0,0];for(const s of Object.values(REG.states))s.v.forEach((x,i)=>T[i]+=x);
+ const off=Object.values(REG.states).filter(s=>s.kind==='county');const O=[0,0,0,0];off.forEach(s=>s.v.forEach((x,i)=>O[i]+=x));
+ $('cb').innerHTML=`<h2>United States</h2><p class="where">${off.length-1} states and DC with official county counts</p>${leadLine(O)}${rows(O)}<p class="note">Totals above add up the official county counts from the ${off.length-1} states and DC that register voters by party, using each state's latest report (mostly October to December 2026; Kansas, Massachusetts and Maine use their latest posted county reports from 2025 to early 2026). States without party registration are shown with hatching and modeled statewide estimates. Tap any county or search a ZIP code to see its numbers. Largest-city names and populations come from the GeoNames gazetteer.</p>`}
+
+function focusPt(){const nar=innerWidth<=760;const r=svg.node().getBoundingClientRect();const sy=nar?(175+innerHeight*0.54)/2:r.top+r.height/2;const pt=svg.node().createSVGPoint();pt.x=r.left+r.width/2;pt.y=sy;const m=svg.node().getScreenCTM();const q=m?pt.matrixTransform(m.inverse()):{x:487.5,y:305};return[q.x,q.y]}
+function zoomFeature(f,maxK=12){const [[x0,y0],[x1,y1]]=path.bounds(f);const k=Math.min(maxK,0.85/Math.max((x1-x0)/975,(y1-y0)/610));const cx=(x0+x1)/2,cy=(y0+y1)/2;
+ svg.transition().duration(matchMedia('(prefers-reduced-motion: reduce)').matches?0:750).call(zoom.transform,d3.zoomIdentity.translate(...focusPt()).scale(k).translate(-cx,-cy))}
+function zoomPoint(p,k=6){svg.transition().duration(matchMedia('(prefers-reduced-motion: reduce)').matches?0:750).call(zoom.transform,d3.zoomIdentity.translate(...focusPt()).scale(k).translate(-p[0],-p[1]))}
+
+function inRing(p,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function inFeature(p,f){const gm=f.geometry;if(!gm)return false;const polys=gm.type==='Polygon'?[gm.coordinates]:gm.coordinates;return polys.some(pl=>inRing(p,pl[0])&&!pl.slice(1).some(h=>inRing(p,h)))}
+function countyAt(p,st){const cand=counties.filter(f=>(!st||f.id.startsWith(st)));for(const f of cand){const b=f._b;if(p[0]<b[0][0]||p[0]>b[1][0]||p[1]<b[0][1]||p[1]>b[1][1])continue;if(inFeature(p,f))return f}
+ let best=null,bd=1e9;for(const f of cand){const c=path.centroid(f);const d=(c[0]-p[0])**2+(c[1]-p[1])**2;if(d<bd){bd=d;best=f}}return best}
+function placePin(p){gp.selectAll('*').remove();gp.append('circle').attr('class','pin').attr('cx',p[0]).attr('cy',p[1]).attr('r',5/d3.zoomTransform(svg.node()).k)}
+
+const DATA_URL='https://raw.githubusercontent.com/vadoiski/votemap-data/main/data/';
+const BUILT_MANIFEST={"generated":"2026-12-09T19:01:42Z","files":{"reg.json":{"v":"31f781e8e6","updated":"2026-12-09T02:32:31Z","label":"Voter registration by party","covers":"Each state's latest report, mostly Oct to Dec 2026","note":"","bytes":49260},"pres.json":{"v":"467d51f7bc","updated":"2026-12-09T19:01:42Z","label":"Election results","covers":"President 1992 to 2024; U.S. House midterms 1994 to 2026","note":"Added 2026 midterm results for 14 states","bytes":378863},"race.json":{"v":"84271f97b2","updated":"2026-12-09T03:30:30Z","label":"Race and ethnicity","covers":"Census and SEER estimates for 1992, 2008 and 2024","note":"","bytes":177881},"cities.json":{"v":"b7e297cafb","updated":"2026-12-09T02:37:06Z","label":"Largest city in each county","covers":"GeoNames gazetteer","note":"","bytes":84380},"hunt.json":{"v":"a5f140abea","updated":"2026-12-09T03:49:10Z","label":"Hunting licenses","covers":"USFWS license data for 2024; Virginia counties FY2026","note":"","bytes":7030},"nfa.json":{"v":"ecbd4f6526","updated":"2026-12-09T03:58:12Z","label":"Registered NFA items","covers":"ATF, data as of June 2026","note":"","bytes":3651},"nics.json":{"v":"58a9a549f0","updated":"2026-12-09T04:05:10Z","label":"Gun sale background checks","covers":"FBI NICS Oct 2022 to Sep 2023; Utah counties 2025","note":"","bytes":4878},"ov.json":{"v":"92d19c737b","updated":"2026-12-09T05:07:30Z","label":"Overlay maps","covers":"NOAA weather and tornadoes, shark and bear attacks, CDC gun deaths 2024, sex offender registry counts","note":"Added the sex offender registry map","bytes":136818},"counties-albers-10m.json":{"v":"a674dfa31b","updated":"2026-12-09T02:28:02Z","label":"County map shapes","covers":"U.S. Census boundaries (us-atlas)","note":"","bytes":795405},"zips.txt":{"v":"3f13138d77","updated":"2026-12-09T02:28:04Z","label":"ZIP code lookup","covers":"ZIP code centers for search","note":"","bytes":1422520}}};//END
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('votemap',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+function idbGet(k){return Promise.race([idbGet0(k),new Promise(r=>setTimeout(()=>r(null),1500))])}
+async function idbGet0(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
+async function idbSet(k,v){try{const d=await idb();await new Promise(r=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=r;t.onerror=r})}catch(e){}}
+const APP_BUILD=1;//BUILD
+window.__BUILD=APP_BUILD;
+const APP_URL=DATA_URL.replace(/data\/$/,'app/');
+const BASE_MAN=()=>window.__DATAMAN||BUILT_MANIFEST;
+async function effManifest(){const m=JSON.parse(JSON.stringify(BASE_MAN()));if(!window.__APP)return m;const c=await idbGet('manifest');if(c&&c.files)for(const n in c.files){const b=m.files[n];if(!b||c.files[n].updated>b.updated)m.files[n]=c.files[n]}return m}
+const getData=async(n,j)=>{if(window.__APP){const c=await idbGet('file:'+n),b=BASE_MAN().files&&BASE_MAN().files[n];if(c&&c.text&&(!b||c.updated>b.updated)){try{return j?JSON.parse(c.text):c.text}catch(e){}}}
+ return window.__DATA&&window.__DATA[n]!=null?window.__DATA[n]:fetch(n).then(r=>j?r.json():r.text())};
+function geocode(addr){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('GET','https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address='+encodeURIComponent(addr));x.timeout=15000;x.onload=()=>{try{const m=JSON.parse(x.responseText).result.addressMatches[0];m?res(m):rej(0)}catch(e){rej(e)}};x.onerror=x.ontimeout=()=>rej(1);x.send()})}
+async function loadZips(){if(ZIPS)return ZIPS;$('msg').textContent='Loading ZIP codes…';const t=await getData('zips.txt');ZIPS=t.split('\n').map(l=>{const f=l.split('|');return{z:f[0],lat:+f[1],lon:+f[2],city:f[3],st:f[4],key:f[3].toLowerCase()}});return ZIPS}
+const clean=s=>s.toLowerCase().replace(/\b(county|parish|city of)\b/g,'').replace(/[^a-z0-9, ]/g,'').replace(/\s+/g,' ').trim();
+async function search(raw){const q=raw.trim();const msg=$('msg');msg.textContent='';if(!q)return;
+ if(window.__APP&&/^\d+[a-z]?\s+\S+/i.test(q)){msg.textContent='Looking up that address…';try{const m=await geocode(q);const c=m.coordinates;const st=ABBR[m.addressComponents?.state]||null;msg.textContent='';return goPoint([c.x,c.y],st,m.matchedAddress)}catch(e){msg.textContent='Could not find that address online. Trying its ZIP code instead.'}}
+ const zm=q.match(/\b(\d{5})\b/);
+ if(zm){const Z=await loadZips();const z=Z.find(r=>r.z===zm[1]);if(!z){msg.textContent='That ZIP code is not in the list. Try a nearby city instead.';return}return goPoint([z.lon,z.lat],ABBR[z.st],`ZIP ${z.z}, ${z.city}`)}
+ let [a,b]=q.split(',').map(s=>s.trim());let stHint=null;
+ if(b){const B=b.toUpperCase();stHint=ABBR[B]||Object.keys(NAMES).find(k=>NAMES[k][0].toUpperCase()===B)||null}
+ else{const m=a.match(/^(.*)\s+([A-Za-z]{2})$/);if(m&&ABBR[m[2].toUpperCase()]){a=m[1];stHint=ABBR[m[2].toUpperCase()]}}
+ const stOnly=Object.keys(NAMES).find(k=>NAMES[k][0].toLowerCase()===q.toLowerCase()||NAMES[k][1]===q.toUpperCase());
+ if(stOnly&&!b){showState(stOnly,true);msg.textContent='';return}
+ const ca=clean(a);
+ const cm=counties.filter(f=>clean(f.properties.name)===ca&&(!stHint||f.id.startsWith(stHint)));
+ const Z=await loadZips();const zm2=Z.filter(r=>r.key===a.toLowerCase()&&(!stHint||ABBR[r.st]===stHint));
+ const isCountyQ=/county|parish/i.test(q);
+ if(zm2.length&&!isCountyQ){const st=ABBR[zm2[0].st];const same=zm2.filter(r=>r.st===zm2[0].st);const lon=d3.mean(same,r=>r.lon),lat=d3.mean(same,r=>r.lat);
+  const other=new Set(zm2.map(r=>r.st));if(other.size>1)msg.textContent=`Showing ${same[0].city}, ${same[0].st}. Add a state, like "${same[0].city}, TX", for another.`;
+  return goPoint([lon,lat],st,`${same[0].city}, ${same[0].st}`,!!msg.textContent)}
+ if(cm.length){const f=cm[0];if(cm.length>1)msg.textContent=`${cm.length} counties share that name. Showing ${NAMES[f.id.slice(0,2)][0]}; add a state to pick another.`;zoomFeature(f,8);showCounty(f.id);gp.selectAll('*').remove();return}
+ msg.textContent='No match. Try a 5-digit ZIP, "City, ST", or a county name. For a street address, include its ZIP code.'}
+function goPoint(ll,st,label,keepMsg){const p=proj(ll);if(!p){$('msg').textContent='That place is outside the mapped area.';return}const f=countyAt(p,st);placePin(p);zoomPoint(p,7);if(f)showCounty(f.id,label);if(!keepMsg)$('msg').textContent=''}
+
+const tip=$('tip');
+function hover(e,d){if(GAME){tip.style.display='none';return}if(mode==='ov'){tip.innerHTML=ovTip(d.id,d.properties.name);tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+14)+'px';return}if(mode==='fa'){const st=d.id.slice(0,2),r=faRate(st),cs=coSale(d.id);if(cs){tip.innerHTML=`<b>${esc(d.properties.name)}, UT</b><br>${fmt(cs.n)} gun checks in 2025, ${cs.r.toFixed(0)} per 1,000 residents`;tip.style.display='block'}else tip.innerHTML=`<b>${esc(NAMES[st]?.[0]||'')}</b><br>${r!=null?`${fmt(faVal(st))} ${FA_T[FK][1]}, ${r.toFixed(r<10?1:0)} per 1,000 residents`:'No data'}`;tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+14)+'px';return}if(mode==='hunt'){const st=d.id.slice(0,2),r=huntRate(st),n=HUNT.counties[d.id];tip.innerHTML=`<b>${esc(d.properties.name)}</b>, ${NAMES[st]?.[1]||''}<br>${r!=null?`${NAMES[st]?.[0]}: ${Math.round(r)} license holders per 1,000 residents`:'No data'}${n!=null?`<br>${fmt(n)} sold in this county`:''}`;tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+14)+'px';return}const x=dataFor(d.id);const s=x.v?share(x.v):null;const st=d.id.slice(0,2);
+ tip.innerHTML=`<b>${esc(d.properties.name)}</b>, ${NAMES[st]?.[1]||''}`+(s?`<br><span style="color:var(--dem)">D ${pct(s.d)}</span> · <span style="color:var(--rep)">R ${pct(s.r)}</span> · <span style="color:var(--ind)">Ind ${pct(s.u)}</span>${x.kind!=='county'?' <i>(state est.)</i>':''}`:'');
+ tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+14)+'px'}
+
+Promise.all([getData('counties-albers-10m.json',1),getData('reg.json',1),getData('cities.json',1).catch(()=>({})),getData('pres.json',1).catch(()=>null),getData('race.json',1).catch(()=>null),getData('hunt.json',1).catch(()=>null),getData('nfa.json',1).catch(()=>null),getData('nics.json',1).catch(()=>null),getData('ov.json',1).catch(()=>null)]).then(([us,reg,cit,pres,race,hunt,nfa,nics,ov])=>{OV=ov;NFA=nfa;NICS=nics;RACE=race;HUNT=hunt;
+ REG=reg;CITY=cit;PRES=pres;counties=topojson.feature(us,us.objects.counties).features;states=topojson.feature(us,us.objects.states).features;
+ counties.forEach(f=>f._b=path.bounds(f));byId=new Map(counties.map(f=>[f.id,f]));
+ gc.selectAll('path').data(counties).join('path').attr('class','c').attr('d',path)
+  .on('mousemove',hover).on('mouseleave',()=>tip.style.display='none')
+  .on('click',(e,d)=>{if(GAME)return;gp.selectAll('*').remove();showCounty(d.id)});
+ hatch=gc.append('g').attr('pointer-events','none').selectAll('path').data(counties).join('path').attr('d',path);
+ gs.append('path').datum(topojson.mesh(us,us.objects.states,(a,b)=>a!==b)).attr('class','st').attr('d',path);
+ $('load').remove();paint();showUS();if(window.__APP)lsDel('appboot');showApkUp();
+ if(window.__APP){$('q').placeholder='Street address, ZIP, city, or county'}
+ const h=location.hash.slice(1);if(/^\d{5}$/.test(h)){$('q').value=h;search(h)}
+}).catch(err=>{$('load').textContent='The map could not load. Check your connection and reload.';console.error(err)});
+
+const TABS={vote:["Who's registered where",'Democrats, Republicans and independents in every US county. Drag, zoom, or tap a county.','lead'],hunt:['Hunting licenses','Hunting license holders in every state, and sales by county where reported. Drag, zoom, or tap a state or county.','hunt'],ov:['Overlays','Weather and wildlife maps: average rainfall, snowfall, temperature and tornadoes by county, and shark bites, bear attacks, gun deaths and sex offender registry counts by state.','ov'],fa:['Firearms','NFA items registered with ATF (suppressors, SBRs, SBSs and more), and gun sale background checks by state, plus Utah by county.','fa']};
+function setTab(t){if(GAME){GAME=null;gc.selectAll('path').classed('ghl',false)}['vote','hunt','fa','ov'].forEach(k=>$('t-'+k).setAttribute('aria-selected',String(k===t)));document.body.classList.toggle('hunt',t==='hunt');document.body.classList.toggle('ov',t==='ov');document.body.classList.toggle('fa',t==='fa');$('ttl').textContent=TABS[t][0];$('sub').textContent=TABS[t][1];setMode(TABS[t][2])}
+$('t-vote').onclick=()=>setTab('vote');$('t-hunt').onclick=()=>{if(HUNT)setTab('hunt')};$('t-fa').onclick=()=>{if(NFA)setTab('fa')};
+[6,3,4,5,7].forEach(k=>$('f-'+k).onclick=()=>{FK=k;[6,3,4,5,7].forEach(j=>$('f-'+j).setAttribute('aria-pressed',String(j===k)));paint();rerender()});
+function setMin(m){document.body.classList.toggle('min',m);try{localStorage.setItem('cardmin',m?'1':'')}catch(e){}}
+$('cardmin').onclick=()=>setMin(true);$('cardshow').onclick=()=>setMin(false);
+$('f').addEventListener('submit',e=>{e.preventDefault();search($('q').value)});
+function setMode(m){const was=mode;mode=m;['lead','ind','hunt'].forEach(k=>$('m-'+k).setAttribute('aria-pressed',String(k===m)));paint();const g=x=>x==='hunt'||x==='fa'||x==='ov'?x:'v';if(g(was)!==g(m))rerender()}
+$('m-lead').onclick=()=>setMode('lead');$('m-ind').onclick=()=>setMode('ind');$('m-hunt').onclick=()=>{if(HUNT)setMode('hunt')};
+$('reset').onclick=()=>{if(GAME){GAME=null;gc.selectAll('path').classed('ghl',false);paint()}svg.transition().duration(600).call(zoom.transform,d3.zoomIdentity);gp.selectAll('*').remove();gc.selectAll('path').classed('sel',false);showUS();$('msg').textContent=''};
+$('zin').onclick=()=>svg.transition().duration(300).call(zoom.scaleBy,1.8);
+$('zout').onclick=()=>svg.transition().duration(300).call(zoom.scaleBy,1/1.8);
+
+
+function usGun(){const D=Object.values(OV.gun).reduce((a,b)=>a+b[1],0),P=NFA?Object.values(NFA.states).reduce((a,b)=>a+b.pop,0):0;return P?(D/P*1e5).toFixed(1):'–'}
+const OVD={
+ rain:{t:'Rainfall',lv:'c',q:'Average yearly precipitation',u:'a year',d:[0,70],v:id=>OV.c[id]?.[0],f:v=>`${v} in`,
+  dk:['#1c232c','#1d5a86','#62b8ff'],lt:['#f2f7fb','#6aaed6','#08306b'],
+  note:`Source: NOAA National Centers for Environmental Information, nClimDiv county precipitation, averaged over the 30 years 1996 to 2025. It includes rain plus melted snow and ice.`},
+ snow:{t:'Snowfall',lv:'c',q:'Average yearly snowfall',u:'a year',d:[0,100],v:id=>OV.c[id]?.[2],f:v=>`${v} in`,
+  dk:['#1d2128','#566a86','#eaf2ff'],lt:['#fbfcfe','#8fb0d8','#1d3d73'],
+  note:`Source: NOAA 1991 to 2020 U.S. Climate Normals, the newest official normals, average yearly snowfall at weather stations. A county with stations shows the average of its stations. A county without one shows the average of the three nearest stations and is marked "estimate". Snow can change a lot with elevation, so a mountain county's stations may not match every town in it.`},
+ temp:{t:'Temperature',lv:'c',q:'Average temperature',u:'year-round',d:[35,75],v:id=>OV.c[id]?.[1],f:v=>`${v}°F`,
+  dk:['#2f6fd6','#7fb2e6','#e8d27a','#e07a3d','#c63a2f'],lt:['#2f6fd6','#7fb2e6','#f2e39a','#e07a3d','#b2182b'],
+  note:`Source: NOAA National Centers for Environmental Information, nClimDiv county temperature, average of all months over the 30 years 1996 to 2025.`},
+ tor:{t:'Tornadoes',lv:'c',q:'Tornadoes per year per 1,000 square miles',u:'per year per 1,000 sq mi',d:[0,2],v:id=>OV.torr[id]??(OV.c[id]?0:null),f:v=>v.toFixed(v<1?2:1),
+  dk:['#1f1d24','#6c3fa0','#d6a8ff'],lt:['#fcfbfd','#9e9ac8','#3f007d'],
+  note:`Source: NOAA Storm Prediction Center tornado database, 1996 to 2025 (30 years). A tornado is counted in every county it touched. Rates are per 1,000 square miles so big counties don't look worse just for being big.`},
+ shark:{t:'Shark bites',lv:'s',q:'Unprovoked shark bites per year',u:'bites a year',d:[0,6],v:st=>NAMES[st]?(OV.shark[st]||0)/9:null,f:v=>v.toFixed(v<1?1:1),
+  dk:['#1c2427','#1f7a80','#62e3d3'],lt:['#f3fafb','#66c2a4','#00441b'],
+  note:`Source: International Shark Attack File, Florida Museum of Natural History. Confirmed unprovoked bites for 2016 to 2021 and 2023 to 2025 (9 years), averaged per year. The museum's 2022 state-by-state table could not be found, so 2022 is left out. A handful of bites in states outside the museum's state tables for 2016 to 2021 are not counted. Bites are not published by county.`},
+ gun:{t:'Gun deaths',lv:'s',q:'Gun deaths per 100,000 residents, 2024',u:'per 100,000 residents',d:[3,28],v:st=>OV.gun?.[st]?OV.gun[st][0]:null,f:v=>v.toFixed(1),
+  dk:['#26212a','#8a2f4a','#ff7a8a'],lt:['#fff5f0','#fb6a4a','#67000d'],
+  note:`Source: CDC National Center for Health Statistics, Stats of the States, firearm mortality for 2024 (published March 2026), from CDC WONDER death certificate data. Rates are deaths per 100,000 people, age-adjusted so states with older or younger populations can be compared fairly. They include suicides, homicides, accidents, police shootings and undetermined deaths, all counted by the state where the person lived. The CDC does not post county rates on this page, and many county counts are too small to publish.`},
+ so:{t:'Sex offender registry',lv:'s',q:'Registered sex offenders per 100,000 residents',u:'per 100,000 residents',d:[50,500],v:st=>OV.so?.st[st]?OV.so.st[st][1]:null,cv:id=>{const c=OV.so?.co[id];return c&&c[1]?c[0]/c[1]*1e5:null},f:v=>Math.round(v).toString(),
+  dk:['#1f2229','#4f5f8f','#b6c4ff'],lt:['#f7f8fc','#8c96c6','#2d3a7a'],
+  note:`State counts: SafeHome.org's survey of every state's public sex offender registry (counts as of August 2024 to January 2025; New Jersey from an earlier year), with rates per 100,000 residents. States differ a lot in who must register, for how long, and whether people in prison or living out of state are counted, so some differences between states come from the rules, not from how many offenders live there. County counts: North Carolina is the only state found that publishes registry totals by county (NC State Bureau of Investigation, live count viewed December 2026). Its county numbers leave out 3,499 people in prison and 7,773 who live out of state. Other counties show their state's rate. This map shows totals and rates only, never individual people.`},
+ bear:{t:'Bear attacks',lv:'s',q:'Fatal bear attacks per decade',u:'deaths per 10 years',d:[0,3],v:st=>NAMES[st]?(OV.bear[st]?.[0]||0)/2.5:null,f:v=>v.toFixed(1),
+  dk:['#24211e','#7a5230','#f0a860'],lt:['#fff5eb','#fd8d3c','#7f2704'],
+  note:`Source: Wikipedia, "List of fatal bear attacks in North America", 2001 to 2025 (25 years), compiled from news reports. No agency keeps an official national count, and non-fatal attacks are not tracked nationally, so this map shows deaths only. Counts are by state.`}};
+function ovScale(){const o=OVD[OK];return d3.scaleSequential(d3.piecewise(d3.interpolateLab,LIGHT()?o.lt:o.dk)).domain(o.d).clamp(true)}
+function ovVal(id,st){const o=OVD[OK];if(o.cv){const c=o.cv(id);if(c!=null)return c}return o.lv==='c'?o.v(id):o.v(st)}
+function ovFill(id){if(!OV)return css('--na');const v=ovVal(id,id.slice(0,2));return v==null?css('--na'):ovScale()(v)}
+function ovLegend(L){if(!OV){L.innerHTML='Overlay data did not load.';return}const o=OVD[OK],c=ovScale(),st=d3.range(0,1.01,.1).map(t=>c(o.d[0]+t*(o.d[1]-o.d[0])));const e=x=>OK==='temp'?x+'°':x;
+ L.innerHTML=`<b>${o.q}${o.lv==='s'?', by state':', by county'}</b><div class="ramp" style="background:linear-gradient(90deg,${st.join(',')})"></div><div class="ends"><span>${e(o.d[0])}</span><span>${e((o.d[0]+o.d[1])/2)}</span><span>${e(o.d[1])}+</span></div><div style="font-size:12px;color:var(--mute);margin-top:4px">${{so:'States: 2024–25 registry counts. NC counties: Dec 2026.',gun:'CDC, 2024. All causes: suicide, homicide, accident.',rain:'NOAA, 1996–2025 average.',snow:'NOAA 1991–2020 normals.',temp:'NOAA, 1996–2025 average.',tor:'NOAA SPC, 1996–2025.',shark:'Florida Museum shark file, 2016–2025.',bear:'Deaths only, 2001–2025.'}[OK]}</div>`}
+function ovTip(id,nm){const st=id.slice(0,2),o=OVD[OK],v=ovVal(id,st);const where=o.lv==='c'||(o.cv&&o.cv(id)!=null)?`${esc(nm)}, ${NAMES[st]?.[1]||''}`:esc(NAMES[st]?.[0]||'');return `<b>${where}</b><br>${v==null?'No data':`${o.f(v)} ${o.u}`}`}
+function ovStateAvg(st){const a=counties.filter(f=>f.id.slice(0,2)===st).map(f=>OVD[OK].v(f.id)).filter(v=>v!=null);return a.length?a.reduce((p,q)=>p+q,0)/a.length:null}
+function ovUSmed(){const a=counties.map(f=>OVD[OK].v(f.id)).filter(v=>v!=null).sort((x,y)=>x-y);return a[Math.floor(a.length/2)]}
+function ovCard(id,st){if(!OV)return '<p class="note">Overlay data did not load.</p>';const o=OVD[OK];let h=`<span class="tag">${o.t}</span>`;
+ if(o.lv==='c'){const sa=ovStateAvg(st),md=ovUSmed();
+  if(id){const v=o.v(id);if(v==null)h+=`<p class="lead">No data for this county.</p>`;else{
+   h+=`<p class="lead"><b>${o.f(v)}</b> ${o.u}.</p>`;
+   if(OK==='snow'&&OV.sest.includes(id))h+=`<p class="lead" style="font-size:13px;color:var(--mute)">Estimate: no weather station here, so this uses the three nearest stations.</p>`;
+   if(OK==='tor')h+=`<p class="lead">${fmt(OV.torn[id]||0)} tornadoes touched this county from 1996 to 2025.</p>`}}
+  h+=`<div class="row"><span></span><b>${id?'Average county in ':'Average county in '}${esc(NAMES[st]?.[0]||'')}</b><span class="n">${sa==null?'–':o.f(OK==='tor'?+sa.toFixed(2):Math.round(sa))}</span><span class="p"></span></div><div class="row"><span></span><b>Middle US county</b><span class="n">${o.f(md)}</span><span class="p"></span></div>`;
+  if(OK==='tor'&&OV.torst[st])h+=`<div class="row"><span></span><b>Tornadoes in ${esc(NAMES[st]?.[0]||'')}, 1996–2025</b><span class="n">${fmt(OV.torst[st])}</span><span class="p"></span></div><div class="row"><span></span><b>Average a year</b><span class="n">${(OV.torst[st]/30).toFixed(0)}</span><span class="p"></span></div>`}
+ else{const v=o.v(st);const rk=Object.keys(NAMES).sort((a,b)=>o.v(b)-o.v(a)).indexOf(st)+1;
+  if(id)h+=`<p class="lead" style="font-size:13px;color:var(--mute)">${o.t} are only published by state, so this shows ${esc(NAMES[st]?.[0]||'')} as a whole.</p>`;
+  if(OK==='so'){const S=OV.so.st[st],c=id&&OV.so.co[id];if(id)h=h.replace(/<p class="lead" style="font-size:13px;color:var\(--mute\)">.*?<\/p>/,'');
+   if(c)h+=`<span class="tag">County count, NC State Bureau of Investigation</span><p class="lead"><b>${fmt(c[0])} registered sex offenders</b> live in this county, about ${Math.round(c[0]/c[1]*1e5)} per 100,000 residents. County counts leave out people in prison or living out of state, so they run lower than the state rate.</p><p class="lead" style="margin-top:12px"><b>All of ${esc(NAMES[st][0])}</b></p>`;else if(id)h+=`<p class="lead">No county figures for ${esc(NAMES[st]?.[0]||'this state')}: North Carolina is the only state found that publishes registry totals by county. State figures below.</p>`;
+   h+=S?`<p class="lead"><b>${fmt(S[0])} registered sex offenders</b> statewide, about ${S[1]} per 100,000 residents, ${rk===1?'the highest':`${rk}${rk===2?'nd':rk===3?'rd':'th'} highest`} of 50 states and DC.</p>`:`<p class="lead">No data for this area.</p>`}
+  else if(OK==='gun'){const g=OV.gun[st];h+=g?`<p class="lead"><b>${g[0].toFixed(1)} gun deaths per 100,000 residents</b> in 2024 (${fmt(g[1])} deaths), ${rk===1?'the highest':`${rk}${rk===2?'nd':rk===3?'rd':'th'} highest`} of 50 states and DC.</p><div class="row"><span></span><b>Whole US, deaths per 100,000 (not age-adjusted)</b><span class="n">${usGun()}</span><span class="p"></span></div>`:`<p class="lead">No CDC data for this area.</p>`}
+  else if(OK==='shark'){const n=OV.shark[st]||0;h+=n?`<p class="lead"><b>${v.toFixed(1)} unprovoked shark bites a year</b> on average (${n} in 9 years), ${rk}${rk===1?'st':rk===2?'nd':rk===3?'rd':'th'} in the US.</p>`:`<p class="lead">No unprovoked shark bites recorded here in these years.</p>`}
+  else{const b=OV.bear[st];h+=b?`<p class="lead"><b>${b[0]} fatal bear attack${b[0]>1?'s':''}</b> from 2001 to 2025, about ${v.toFixed(1)} per decade.</p><div class="row"><span class="dot" style="background:#3a3a3a"></span><b>Black bear</b><span class="n">${b[1]}</span><span class="p"></span></div><div class="row"><span class="dot" style="background:#9a6a3a"></span><b>Grizzly or brown bear</b><span class="n">${b[2]}</span><span class="p"></span></div>`:`<p class="lead">No fatal bear attacks recorded here from 2001 to 2025.</p>`}}
+ return h+`<p class="note">${o.note}</p>`}
+function ovUS(){if(!OV)return '<h2>United States</h2><p class="note">Overlay data did not load.</p>';const o=OVD[OK];let top;
+ if(o.lv==='c'){const a=counties.map(f=>[f,o.v(f.id)]).filter(x=>x[1]!=null).sort((x,y)=>y[1]-x[1]).slice(0,5);top=a.map(([f,v])=>`${esc(f.properties.name)}, ${NAMES[f.id.slice(0,2)]?.[1]||''} (${o.f(v)})`).join('; ')}
+ else top=Object.keys(NAMES).filter(k=>o.v(k)>0).sort((a,b)=>o.v(b)-o.v(a)).slice(0,5).map(k=>`${NAMES[k][0]} (${o.v(k).toFixed(1)})`).join(', ');
+ const extra=OK==='so'?`<p class="lead"><b>${fmt(Object.values(OV.so.st).reduce((a,b)=>a+b[0],0))} people</b> on state sex offender registries in the 50 states and DC. Tap North Carolina's counties for county counts.</p>`:OK==='gun'?`<p class="lead"><b>${fmt(Object.values(OV.gun).reduce((a,b)=>a+b[1],0))} gun deaths</b> in the 50 states and DC in 2024, about ${usGun()} per 100,000 residents (a simple rate, not age-adjusted). State colours use the CDC's age-adjusted rates.</p>`:OK==='tor'?`<p class="lead">About ${fmt(Math.round(Object.values(OV.torst).reduce((a,b)=>a+b,0)/30))} tornadoes a year across the US.</p>`:OK==='shark'?`<p class="lead">About ${Math.round(Object.values(OV.shark).reduce((a,b)=>a+b,0)/9)} unprovoked bites a year in the US.</p>`:OK==='bear'?`<p class="lead">${Object.values(OV.bear).reduce((a,b)=>a+b[0],0)} people killed by bears in the US from 2001 to 2025.</p>`:`<p class="lead">The middle US county: <b>${o.f(ovUSmed())}</b> ${o.u}.</p>`;
+ return `<h2>United States</h2><p class="where">${o.q}</p><span class="tag">${o.t}</span>${extra}<p class="lead">Highest: ${top}.</p><p class="lead">Tap a ${o.lv==='c'?'county':'state'} for details.</p><p class="note">${o.note}</p>`}
+['rain','snow','temp','tor','shark','bear','gun','so'].forEach(k=>$('o-'+k).onclick=()=>{OK=k;['rain','snow','temp','tor','shark','bear','gun','so'].forEach(j=>$('o-'+j).setAttribute('aria-pressed',String(j===k)));paint();rerender()});
+$('t-ov').onclick=()=>setTab('ov');
+
+const VERSES=[["John 3:16", "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."], ["Psalm 23:1", "The LORD is my shepherd; I shall not want."], ["Philippians 4:13", "I can do all things through Christ which strengtheneth me."], ["Proverbs 3:5–6", "Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths."], ["Jeremiah 29:11", "For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end."], ["Romans 8:28", "And we know that all things work together for good to them that love God, to them who are the called according to his purpose."], ["Isaiah 40:31", "But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint."], ["Joshua 1:9", "Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest."], ["Psalm 46:1", "God is our refuge and strength, a very present help in trouble."], ["Matthew 11:28", "Come unto me, all ye that labour and are heavy laden, and I will give you rest."], ["Psalm 118:24", "This is the day which the LORD hath made; we will rejoice and be glad in it."], ["2 Timothy 1:7", "For God hath not given us the spirit of fear; but of power, and of love, and of a sound mind."], ["Psalm 119:105", "Thy word is a lamp unto my feet, and a light unto my path."], ["Matthew 6:33", "But seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you."], ["Philippians 4:6", "Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God."], ["Isaiah 41:10", "Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee; yea, I will uphold thee with the right hand of my righteousness."], ["Galatians 6:9", "And let us not be weary in well doing: for in due season we shall reap, if we faint not."], ["Psalm 37:4", "Delight thyself also in the LORD; and he shall give thee the desires of thine heart."], ["Hebrews 11:1", "Now faith is the substance of things hoped for, the evidence of things not seen."], ["Micah 6:8", "He hath shewed thee, O man, what is good; and what doth the LORD require of thee, but to do justly, and to love mercy, and to walk humbly with thy God?"], ["Lamentations 3:22–23", "It is of the LORD's mercies that we are not consumed, because his compassions fail not. They are new every morning: great is thy faithfulness."], ["Psalm 27:1", "The LORD is my light and my salvation; whom shall I fear? the LORD is the strength of my life; of whom shall I be afraid?"], ["John 14:27", "Peace I leave with you, my peace I give unto you: not as the world giveth, give I unto you. Let not your heart be troubled, neither let it be afraid."], ["Romans 15:13", "Now the God of hope fill you with all joy and peace in believing, that ye may abound in hope, through the power of the Holy Ghost."], ["Psalm 121:1–2", "I will lift up mine eyes unto the hills, from whence cometh my help. My help cometh from the LORD, which made heaven and earth."], ["Proverbs 16:3", "Commit thy works unto the LORD, and thy thoughts shall be established."], ["1 Peter 5:7", "Casting all your care upon him; for he careth for you."], ["Matthew 5:16", "Let your light so shine before men, that they may see your good works, and glorify your Father which is in heaven."], ["Psalm 34:8", "O taste and see that the LORD is good: blessed is the man that trusteth in him."], ["James 1:5", "If any of you lack wisdom, let him ask of God, that giveth to all men liberally, and upbraideth not; and it shall be given him."], ["Deuteronomy 31:6", "Be strong and of a good courage, fear not, nor be afraid of them: for the LORD thy God, he it is that doth go with thee; he will not fail thee, nor forsake thee."], ["Psalm 55:22", "Cast thy burden upon the LORD, and he shall sustain thee: he shall never suffer the righteous to be moved."], ["Colossians 3:23", "And whatsoever ye do, do it heartily, as to the Lord, and not unto men;"], ["Nahum 1:7", "The LORD is good, a strong hold in the day of trouble; and he knoweth them that trust in him."], ["Psalm 19:14", "Let the words of my mouth, and the meditation of my heart, be acceptable in thy sight, O LORD, my strength, and my redeemer."], ["John 8:12", "Then spake Jesus again unto them, saying, I am the light of the world: he that followeth me shall not walk in darkness, but shall have the light of life."], ["Matthew 5:9", "Blessed are the peacemakers: for they shall be called the children of God."], ["Proverbs 18:10", "The name of the LORD is a strong tower: the righteous runneth into it, and is safe."], ["Psalm 91:1", "He that dwelleth in the secret place of the most High shall abide under the shadow of the Almighty."], ["Isaiah 26:3", "Thou wilt keep him in perfect peace, whose mind is stayed on thee: because he trusteth in thee."], ["1 John 4:19", "We love him, because he first loved us."], ["Ecclesiastes 3:1", "To every thing there is a season, and a time to every purpose under the heaven:"], ["Romans 5:8", "But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us."], ["Psalm 100:4", "Enter into his gates with thanksgiving, and into his courts with praise: be thankful unto him, and bless his name."], ["2 Corinthians 5:7", "For we walk by faith, not by sight."], ["Hebrews 13:8", "Jesus Christ the same yesterday, and to day, and for ever."], ["Psalm 145:18", "The LORD is nigh unto all them that call upon him, to all that call upon him in truth."], ["Matthew 7:7", "Ask, and it shall be given you; seek, and ye shall find; knock, and it shall be opened unto you:"], ["John 16:33", "These things I have spoken unto you, that in me ye might have peace. In the world ye shall have tribulation: but be of good cheer; I have overcome the world."], ["Zephaniah 3:17", "The LORD thy God in the midst of thee is mighty; he will save, he will rejoice over thee with joy; he will rest in his love, he will joy over thee with singing."], ["Psalm 16:11", "Thou wilt shew me the path of life: in thy presence is fulness of joy; at thy right hand there are pleasures for evermore."], ["1 Thessalonians 5:16–18", "Rejoice evermore. Pray without ceasing. In every thing give thanks: for this is the will of God in Christ Jesus concerning you."], ["Proverbs 17:22", "A merry heart doeth good like a medicine: but a broken spirit drieth the bones."], ["Numbers 6:24–26", "The LORD bless thee, and keep thee: The LORD make his face shine upon thee, and be gracious unto thee: The LORD lift up his countenance upon thee, and give thee peace."], ["Psalm 30:5", "For his anger endureth but a moment; in his favour is life: weeping may endure for a night, but joy cometh in the morning."], ["Mark 9:23", "Jesus said unto him, If thou canst believe, all things are possible to him that believeth."], ["Psalm 139:14", "I will praise thee; for I am fearfully and wonderfully made: marvellous are thy works; and that my soul knoweth right well."], ["Ephesians 2:8", "For by grace are ye saved through faith; and that not of yourselves: it is the gift of God:"], ["Romans 12:12", "Rejoicing in hope; patient in tribulation; continuing instant in prayer;"], ["Matthew 5:14", "Ye are the light of the world. A city that is set on an hill cannot be hid."]];
+function verseNow(){let s=null;try{s=JSON.parse(localStorage.getItem('verse')||'null')}catch(e){}const now=Date.now();
+ if(!s||typeof s.i!=='number'){s={i:Math.floor(now/864e5)%VERSES.length,t:now}}
+ else if(now-s.t>=864e5){const steps=Math.floor((now-s.t)/864e5);s={i:(s.i+steps)%VERSES.length,t:s.t+steps*864e5}}
+ try{localStorage.setItem('verse',JSON.stringify(s))}catch(e){}return VERSES[s.i]}
+function showVerse(){const v=verseNow();$('vt').textContent=v[1];$('vr').textContent=v[0];$('verse').classList.add('on');$('vok').focus()}
+$('vok').onclick=()=>$('verse').classList.remove('on');
+const sayOn=()=>$('say').classList.contains('on');function sayShow(){$('say').classList.add('on');$('sok').focus()}
+$('sok').onclick=()=>{$('say').classList.remove('on');$('vok').focus()};
+$('verse').onclick=e=>{if(e.target.id==='verse')sayShow()};
+document.addEventListener('keydown',e=>{if(!$('verse').classList.contains('on'))return;if(e.key==='Enter'||e.key===' ')return;e.preventDefault();e.stopPropagation();if(e.key==='Escape'&&!sayOn())sayShow();else (sayOn()?$('sok'):$('vok')).focus()},true);
+function verseOn(){try{return localStorage.getItem('verseoff')!=='1'}catch(e){return true}}
+
+$('vshow').onclick=()=>{closeSet();showVerse()};
+showVerse();
+
+const fmtT=iso=>{const d=new Date(iso);return isNaN(d)?'–':d.toLocaleString([], {month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})};
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+let DSTAT='';
+async function drawData(){const m=await effManifest(),el=$('dinfo');if(!el)return;const fs=Object.entries(m.files||{}).sort((a,b)=>a[1].updated<b[1].updated?1:-1);const last=fs[0]?fs[0][1].updated:null;
+ const lc=lsGet('lastcheck');let log=[];try{log=JSON.parse(lsGet('datalog')||'[]')}catch(e){}
+ el.innerHTML=`<div class="dsum"><div><span>Map last updated</span><b>${last?fmtT(last):'–'}</b></div><div><span>Most recent change</span><b>${fs[0]?esc(fs[0][1].label):'–'}</b></div>${window.__APP?`<div><span>App version</span><b>${esc(window.__APKNAME||'')} · screens ${Math.max(APP_BUILD,0)}</b></div><div><span>Last checked online</span><b>${lc?fmtT(lc):'Not yet'}</b></div><div><span>Next automatic check</span><b>${lc?fmtT(new Date(Date.parse(lc)+7*864e5).toISOString()):'Next time you open the app'}</b></div>`:''}</div>
+ ${window.__APP?`<button id="dchk"${DATA_URL?'':' disabled'}>${DATA_URL?'Check for updates now':'Online updates are not switched on yet'}</button><div class="dst" id="dst">${esc(DSTAT)}</div>`:`<div class="dst">The web map always loads the newest published data.</div>`}
+ ${log.length?`<div class="dlist"><b style="font-size:12px;color:var(--mute)">DOWNLOADED UPDATES</b>${log.slice(-8).reverse().map(x=>`<div class="di"><b>${esc(x.label)}</b><span>${fmtT(x.t)}${x.note?' · '+esc(x.note):''}</span></div>`).join('')}</div>`:''}
+ <div class="dlist">${fs.map(([n,f])=>`<div class="di"><b>${esc(f.label)}</b><span>${esc(f.covers)}</span><span>Updated ${fmtT(f.updated)}${f.note?` · <em>${esc(f.note)}</em>`:''}</span></div>`).join('')}</div>`;
+ const b=$('dchk');if(b)b.onclick=()=>checkUpdates(true)}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+function appInfo(){try{return JSON.parse(lsGet('appinfo')||'null')}catch(e){return null}}
+function showApkUp(){const a=appInfo();if(!window.__APP||!a||!a.apk||!window.__APK||a.apk.code<=window.__APK)return;
+ $('apkt').textContent=`Version ${a.apk.name} of the app is ready to install.`;$('apkn').textContent=a.apk.notes||'';$('apkup').classList.add('on')}
+async function checkApp(){if(!window.__APP||!APP_URL)return [];const out=[];
+ const A=await fetch(APP_URL+'app.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()});lsSet('appinfo',JSON.stringify(A));
+ const have=Math.max(APP_BUILD,+(lsGet('appbuild')||0));
+ if(A.build>have&&lsGet('appbad')!==String(A.build)&&(!A.minApk||(window.__APK||0)>=A.minApk)){const t=await fetch(APP_URL+'app.html?v='+A.build,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()});
+  if(t.length>20000&&t.includes('APP_BUILD='+A.build+';')){lsSet('apphtml',t);lsSet('appbuild',String(A.build));out.push({label:'App screens and features',note:A.notes||''})}}
+ return out}
+async function checkUpdates(manual){if(!window.__APP||!DATA_URL)return;DSTAT='Checking for new data…';if($('set').classList.contains('on'))drawData();
+ try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),12000);const R=await fetch(DATA_URL+'manifest.json?t='+Date.now(),{cache:'no-store',signal:ctl.signal}).then(r=>{if(!r.ok)throw 0;return r.json()});
+  let appc=[];try{appc=await checkApp()}catch(e){}
+  const cur=await effManifest(),changed=[];
+  for(const [n,f] of Object.entries(R.files||{})){const c=cur.files[n];if(c&&c.v===f.v)continue;if(c&&f.updated<c.updated)continue;
+   const t=await fetch(DATA_URL+n+'?v='+f.v,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()});if(n.endsWith('.json'))JSON.parse(t);
+   await idbSet('file:'+n,{text:t,v:f.v,updated:f.updated});changed.push([n,f])}
+  const cm=(await idbGet('manifest'))||{files:{}};for(const [n,f] of changed)cm.files[n]=f;cm.generated=R.generated;await idbSet('manifest',cm);
+  lsSet('lastcheck',new Date().toISOString());
+  for(const x of appc)changed.push(['app.html',{label:x.label,note:x.note,updated:new Date().toISOString()}]);
+  if(changed.length){let log=[];try{log=JSON.parse(lsGet('datalog')||'[]')}catch(e){}for(const [n,f] of changed)log.push({t:new Date().toISOString(),label:f.label,note:f.note||'',updated:f.updated});lsSet('datalog',JSON.stringify(log.slice(-50)));
+   DSTAT=`Updated ${changed.map(x=>x[1].label).join(', ')}. Reloading…`;$('msg').textContent='Updates downloaded. Reloading…';setTimeout(()=>location.reload(),1500)}
+  else{DSTAT='You have the newest data and app screens.';showApkUp()}}
+ catch(e){DSTAT=manual?'Could not reach the update server. Using the data saved on this phone.':''}
+ if($('set').classList.contains('on'))drawData()}
+$('apkgo').onclick=()=>{const a=appInfo();if(a&&a.apk&&a.apk.url)location.href=a.apk.url};$('apkno').onclick=()=>$('apkup').classList.remove('on');
+const WEEK=7*864e5;if(window.__APP&&DATA_URL){const lc=Date.parse(lsGet('lastcheck')||0)||0;if(Date.now()-lc>WEEK)setTimeout(()=>checkUpdates(false),2500)}
+function buildScales(){const L=LIGHT();
+ leadColor=d3.scaleDiverging(L?d3.piecewise(d3.interpolateLab,['#d23b33','#efa59d','#f3f2ef','#a6c0ec','#2563c9']):d3.piecewise(d3.interpolateLab,['#e0463d','#9b3a35','#3b3f47','#2f5ea8','#4d8ef0'])).domain([-0.45,0,0.45]);
+ indColor=d3.scaleSequential(L?d3.interpolateYlOrBr:d3.piecewise(d3.interpolateLab,['#2a2d33','#7a5718','#f2b53c'])).domain([0.05,0.6]);
+ huntColor=d3.scaleSequential(L?d3.interpolateYlGn:d3.piecewise(d3.interpolateLab,['#232c29','#2d6a45','#8fdc8f'])).domain([0,250]).clamp(true)}
+buildScales();
+function setTheme(t){if(t==='light')document.documentElement.dataset.theme='light';else delete document.documentElement.dataset.theme;try{localStorage.setItem('theme',t)}catch(e){}
+ $('th-dark').setAttribute('aria-pressed',String(t!=='light'));$('th-light').setAttribute('aria-pressed',String(t==='light'));buildScales();if(counties)paint()}
+$('th-dark').onclick=()=>setTheme('dark');$('th-light').onclick=()=>setTheme('light');setTheme(LIGHT()?'light':'dark');
+const BEST={};function best(k,v){try{if(v!=null){localStorage.setItem('best-'+k,v)}return +localStorage.getItem('best-'+k)||0}catch(e){if(v!=null)BEST[k]=v;return BEST[k]||0}}
+function showBest(){for(const k of['cc','sf','sw']){const b=best(k);$('best-'+k).textContent=b?`Best: ${b}/10`:''}}
+function openSet(){showBest();drawHist();drawData();$('set').classList.add('on');$('setx').focus()}function closeSet(){$('set').classList.remove('on')}
+$('gear').onclick=openSet;$('setx').onclick=closeSet;$('set').onclick=e=>{if(e.target.id==='set')closeSet()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSet()});
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function zoomUS(){svg.transition().duration(600).call(zoom.transform,d3.zoomIdentity)}
+function gameQ(){const G=GAME;
+ if(G.k==='cc'||G.k==='sw'){const pool=counties.filter(f=>{const m=PRES&&PRES.m[f.id];if(!m)return false;if(G.k==='cc')return m[m.length-1]!=null;const a=m[0],b=m[m.length-1];return a!=null&&b!=null&&Math.abs((b-a))>=3});
+  let f;for(let i=0;i<50;i++){f=rnd(pool);if(!G.seen.has(f.id))break}G.seen.add(f.id);const m=PRES.m[f.id],st=f.id.slice(0,2);
+  G.t=f.id;G.hl=new Set([st]);gc.selectAll('path').classed('sel',false).classed('ghl',d=>d.id===f.id);paint();zoomFeature(f,5);
+  const nm=`<b>${esc(f.properties.name)}</b>, ${esc(NAMES[st]?.[0]||'')}`;
+  if(G.k==='cc'){const v=m[m.length-1];G.ans=v>0?0:1;G.q=`${nm}: who won it for president in 2024?`;G.opts=['Democrat (Harris)','Republican (Trump)'];G.why=`${v>0?'Harris':'Trump'} won by ${Math.abs(v).toFixed(1)} points.`}
+  else{const d=m[m.length-1]-m[0];G.ans=d>0?0:1;G.q=`${nm}: since 1992, has its presidential vote moved toward Democrats or Republicans?`;G.opts=['Toward Democrats','Toward Republicans'];const f2=x=>x>0?`D+${x.toFixed(0)}`:`R+${(-x).toFixed(0)}`;G.why=`It went from ${f2(m[0])} in 1992 to ${f2(m[m.length-1])} in 2024, a ${Math.abs(d).toFixed(0)}-point move toward ${d>0?'Democrats':'Republicans'}.`}}
+ else{const cats=[];if(HUNT)cats.push(['hunting license holders per 1,000 residents',k=>{const h=HUNT.states[k];return h&&h.h&&h.pop?h.h/h.pop*1000:null},0]);
+  if(NFA)cats.push(['registered NFA items (suppressors, SBRs and more) per 1,000 residents',k=>{const x=NFA.states[k];return x?x.t/x.pop*1000:null},1]);
+  if(NICS)cats.push(['gun sale background checks per 1,000 residents',k=>{const y=NICS.states[k],x=NFA&&NFA.states[k];return y&&x?y.s/x.pop*1000:null},0]);
+  const c=rnd(cats);const ks=Object.keys(NAMES).filter(k=>k!=='11'&&c[1](k)!=null);let a,b;do{a=rnd(ks);b=rnd(ks)}while(a===b||Math.abs(c[1](a)-c[1](b))/Math.max(c[1](a),c[1](b))<0.08);
+  G.t=null;G.pair=[a,b];G.hl=new Set([a,b]);gc.selectAll('path').classed('sel',false).classed('ghl',false);paint();zoomUS();
+  const va=c[1](a),vb=c[1](b);G.ans=va>vb?0:1;G.q=`Which state has more ${c[0]}?`;G.opts=[NAMES[a][0],NAMES[b][0]];
+  G.why=`${NAMES[a][0]}: ${va.toFixed(va<10?1:0)}. ${NAMES[b][0]}: ${vb.toFixed(vb<10?1:0)}.`}
+ drawGame()}
+const GN={cc:'Call the county',sf:'State face-off',sw:'Swing guess'};
+function drawGame(res){const G=GAME;$('cb').innerHTML=`<h2>${GN[G.k]}</h2><p class="where">Minigame</p><div class="gbar"><span>Round ${G.n} of 10</span><span>Score ${G.s}</span></div><p class="gq">${G.q}</p><div class="gopts">${G.opts.map((o,i)=>`<button data-i="${i}">${esc(o)}</button>`).join('')}</div><p class="gres" id="gres"></p><div class="gnext"><button class="ghost" id="gquit">Quit</button></div>`;
+ document.querySelectorAll('.gopts button').forEach(b=>b.onclick=()=>answer(+b.dataset.i));$('gquit').onclick=endGame}
+function answer(i){const G=GAME;if(G.done)return;G.done=1;const ok=i===G.ans;if(ok)G.s++;
+ document.querySelectorAll('.gopts button').forEach(b=>{b.disabled=true;const j=+b.dataset.i;if(j===G.ans)b.classList.add('ok');else if(j===i)b.classList.add('no')});
+ $('gres').innerHTML=`<b>${ok?'Correct!':'Not quite.'}</b> ${G.why}`;document.querySelector('.gbar span:last-child').textContent='Score '+G.s;
+ const last=G.n>=10;$('gquit').insertAdjacentHTML('afterend',`<button class="pri" id="gnx">${last?'See score':'Next'}</button>`);$('gnx').onclick=()=>{if(last)return finish();G.n++;G.done=0;gameQ()};$('gnx').focus()}
+function finish(){const G=GAME,b=best(G.k);if(G.s>b)best(G.k,G.s);hadd(G.k,G.s);
+ $('cb').innerHTML=`<h2>${GN[G.k]}</h2><p class="where">Minigame</p><p class="gq">You scored ${G.s} out of 10.</p><p class="lead">${G.s>b?'That is a new best.':`Your best is ${b}/10.`} Your score is saved, and you can see your progress in Settings.</p><div class="gnext"><button class="ghost" id="gquit">Back to the map</button><button class="ghost" id="gprog">My progress</button><button class="pri" id="gagain">Play again</button></div>`;
+ $('gprog').onclick=()=>{HK=G.k;endGame();openSet()};$('gquit').onclick=endGame;$('gagain').onclick=()=>startGame(G.k)}
+function startGame(k){if(!counties||!PRES&&k!=='sf')return;closeSet();setMin(false);GAME={k,n:1,s:0,seen:new Set(),done:0};gp.selectAll('*').remove();tip.style.display='none';gameQ()}
+function endGame(){GAME=null;gc.selectAll('path').classed('ghl',false);paint();zoomUS();showUS()}
+
+const HCOL={cc:'#4d8ef0',sf:'#e3a532',sw:'#3fbf7f'},HMEM={v:[]};let HK='all';
+function hload(){try{return JSON.parse(localStorage.getItem('scores')||'[]')}catch(e){return HMEM.v}}
+function hsave(a){a=a.slice(-300);try{localStorage.setItem('scores',JSON.stringify(a))}catch(e){HMEM.v=a}}
+function hadd(k,sc){const a=hload();a.push({k,s:sc,t:Date.now()});hsave(a)}
+function drawHist(){const all=hload(),el=$('hist');document.querySelectorAll('#hsel button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===HK)));
+ const a=HK==='all'?all:all.filter(x=>x.k===HK);
+ if(!a.length){el.innerHTML=`<div class="hempty">${all.length?'No games of this kind yet.':'Finish a minigame and your scores will show up here.'}</div>`;return}
+ const avg=a.reduce((t,x)=>t+x.s,0)/a.length,bst=Math.max(...a.map(x=>x.s)),l5=a.slice(-5),a5=l5.reduce((t,x)=>t+x.s,0)/l5.length;
+ const W=380,H=170,m={l:26,r:10,t:10,b:22};const ks=HK==='all'?['cc','sf','sw']:[HK];
+ const ser=ks.map(k=>({k,v:all.filter(x=>x.k===k).map((x,i)=>({i:i+1,s:x.s}))})).filter(x=>x.v.length);
+ const n=Math.max(2,...ser.map(x=>x.v.length));const x=d3.scaleLinear([1,n],[m.l,W-m.r]),y=d3.scaleLinear([0,10],[H-m.b,m.t]);
+ const sv=d3.create('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('role','img').attr('aria-label','Minigame scores by game played');
+ sv.append('g').attr('class','grid').selectAll('line').data([0,5,10]).join('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y).attr('y2',y);
+ sv.append('g').attr('class','ax').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).tickValues([0,5,10]).tickSize(0).tickPadding(6)).select('.domain').remove();
+ sv.append('g').attr('class','ax').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(Math.min(n-1,6)).tickFormat(d3.format('d')).tickSize(3));
+ for(const S of ser){const c=HCOL[S.k];
+  if(S.v.length>=3){const ra=S.v.map((p,i)=>{const w=S.v.slice(Math.max(0,i-2),i+1);return{i:p.i,s:w.reduce((t,q)=>t+q.s,0)/w.length}});
+   sv.append('path').attr('d',d3.line(d=>x(d.i),d=>y(d.s)).curve(d3.curveMonotoneX)(ra)).attr('fill','none').attr('stroke',c).attr('stroke-width',1.5).attr('stroke-dasharray','4 3').attr('opacity',.7)}
+  sv.append('path').attr('d',d3.line(d=>x(d.i),d=>y(d.s))(S.v)).attr('fill','none').attr('stroke',c).attr('stroke-width',2.2).attr('stroke-linejoin','round');
+  sv.append('g').selectAll('circle').data(S.v).join('circle').attr('cx',d=>x(d.i)).attr('cy',d=>y(d.s)).attr('r',3.5).attr('fill',c).attr('stroke',css('--solid')).attr('stroke-width',1.5).append('title').text(d=>`Game ${d.i}: ${d.s}/10`)}
+ const recent=a.slice(-5).reverse().map(r=>`<div><span>${GN[r.k]} · ${new Date(r.t).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><b>${r.s}/10</b></div>`).join('');
+ el.innerHTML=`<div class="hstats"><div><b>${a.length}</b><span>Played</span></div><div><b>${avg.toFixed(1)}</b><span>Average</span></div><div><b>${bst}</b><span>Best</span></div><div><b>${a5.toFixed(1)}</b><span>Last 5 avg</span></div></div>`;
+ el.append(sv.node());
+ el.insertAdjacentHTML('beforeend',`<div class="hkey">${ser.map(S=>`<span><i style="background:${HCOL[S.k]}"></i>${GN[S.k]}</span>`).join('')}<span>Dashed line: 3-game average</span></div><div class="hlist">${recent}</div><button id="hclear">Clear score history</button>`);
+ $('hclear').onclick=e=>{const b=e.currentTarget;if(b.dataset.c){hsave([]);try{['cc','sf','sw'].forEach(k=>localStorage.removeItem('best-'+k))}catch(_){};for(const k in BEST)delete BEST[k];showBest();drawHist()}else{b.dataset.c=1;b.textContent='Tap again to clear all scores'}}}
+document.querySelectorAll('#hsel button').forEach(b=>b.onclick=()=>{HK=b.dataset.k;drawHist()});
+$('play-cc').onclick=()=>startGame('cc');$('play-sf').onclick=()=>startGame('sf');$('play-sw').onclick=()=>startGame('sw');
+}
+</script>
+</body>
+</html>
