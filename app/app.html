@@ -75,6 +75,34 @@ body.min #card{display:none}body.min #cardshow{display:block}
 #cmpsel{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:0 10px;font:inherit;font-size:14px}
 #map2{position:fixed;display:none;inset:0}#map2 svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 body.cmp #map2{display:block}
+#facts{display:none;position:fixed;inset:0;overflow:auto;background:var(--bg);z-index:2;padding:12px 16px 40px}
+body.facts #facts{display:block}
+body.facts #f,body.facts #msg,body.facts .modes,body.facts #brrow,body.facts #cmpbar,body.facts #map,body.facts #map2,body.facts #card,body.facts #legend,body.facts #leg2,body.facts #zoombtns,body.facts #tip{display:none!important}
+#facts .fx{max-width:820px;margin:0 auto}
+#facts section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:0 0 14px}
+#facts h2{font-size:18px;margin:0 0 4px}#facts h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 6px;font-weight:700}
+#facts .dek{color:var(--mute);font-size:13.5px;margin:0 0 12px;line-height:1.45}
+#facts .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+#facts .tile{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+#facts .tile .k{font-size:12px;color:var(--mute);font-weight:600}#facts .tile .big{font-size:30px;font-weight:800;line-height:1.1;margin:4px 0 2px;font-variant-numeric:tabular-nums}#facts .tile .from{font-size:12.5px;color:var(--mute)}
+#facts .fsw{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:0}
+#facts .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){#facts .cols{grid-template-columns:1fr}#facts{padding:8px 8px 40px}#facts section{padding:14px}#facts .tiles{grid-template-columns:1fr 1fr;gap:8px}#facts .tile{padding:10px}#facts .tile .big{font-size:24px}#facts .bars div{width:26px}#facts .gl{font-size:11.5px}.tabs button{font-size:12.5px!important;padding:0 4px!important}}
+.tabs button{white-space:nowrap;padding-left:4px;padding-right:4px}@media(min-width:761px){.tabs button{font-size:13px!important}}
+#facts .rw{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 48px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+#facts .rw:first-of-type{border-top:0}
+#facts .rw .nm b{display:block;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#facts .rw .nm span{color:var(--mute);font-size:12px}
+#facts .trk{position:relative;height:12px;background:var(--chip);border-radius:4px}#facts .trk i{position:absolute;top:0;bottom:0;border-radius:4px}
+#facts .rw .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+#facts .bw{font-size:12px;color:var(--mute);margin-top:2px}
+#facts .gb{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:end}
+#facts .grp{text-align:center}#facts .bars{display:flex;gap:6px;justify-content:center;align-items:flex-end;height:150px;border-bottom:1px solid var(--line)}
+#facts .bars div{width:34px;border-radius:4px 4px 0 0;position:relative}#facts .bars span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap}
+#facts .gl{font-size:12.5px;font-weight:650;margin-top:6px}#facts .gn{font-size:11.5px;color:var(--mute)}
+#facts .key{display:flex;gap:14px;font-size:12.5px;margin:0 0 18px;flex-wrap:wrap}
+#facts .src{font-size:12px;color:var(--mute);line-height:1.5}
+#facts .callout{font-size:15px;line-height:1.5;margin:10px 0 0}
+
 #leg2{position:fixed;left:12px;bottom:140px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12px;width:250px;z-index:2}
 #leg2 .ramp{height:10px;border-radius:4px;margin:6px 0 3px}#leg2 .ends{display:flex;justify-content:space-between;color:var(--mute)}
 .mlab{display:none}body.cmp .mlab{display:block;position:absolute;right:8px;top:8px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}
@@ -218,7 +246,7 @@ button.ghost{border-color:var(--line)}
 <div id="load">Loading the county map…</div>
 <div id="map"><div class="mlab" id="mlab1"></div><div class="mleg" id="mleg1"></div></div><div id="map2"><div class="mlab" id="mlab2"></div><div class="mleg" id="mleg2"></div><div id="leg2"></div></div>
 <header>
- <div class="tabs" role="tablist" aria-label="Map topic"><button id="t-vote" role="tab" aria-selected="true">Voters</button><button id="t-hunt" role="tab" aria-selected="false">Hunting</button><button id="t-fa" role="tab" aria-selected="false">Firearms</button><button id="t-ov" role="tab" aria-selected="false">Overlays</button><button id="gear" aria-label="Settings" title="Settings">⚙</button></div>
+ <div class="tabs" role="tablist" aria-label="Map topic"><button id="t-vote" role="tab" aria-selected="true">Voters</button><button id="t-hunt" role="tab" aria-selected="false">Hunting</button><button id="t-fa" role="tab" aria-selected="false">Firearms</button><button id="t-ov" role="tab" aria-selected="false">Overlays</button><button id="t-facts" role="tab" aria-selected="false">Facts</button><button id="gear" aria-label="Settings" title="Settings">⚙</button></div>
  <h1 id="ttl">Who's registered where</h1>
  <p class="sub" id="sub">Democrats, Republicans and independents in every US county. Drag, zoom, or tap a county.</p>
  <form id="f" role="search">
@@ -240,6 +268,7 @@ button.ghost{border-color:var(--line)}
 <aside id="card"><button id="cardmin" class="ghost" aria-label="Hide details" title="Hide details">−</button><div id="cb" aria-live="polite"></div></aside>
 <button id="cardshow" aria-label="Show details">Show details</button>
 <div id="legend"></div>
+<main id="facts" aria-label="Facts"></main>
 <div id="zoombtns"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
 <div id="tip"></div>
 <div id="verse" role="dialog" aria-modal="true" aria-labelledby="vk"><div class="vbox"><p class="vk" id="vk">Verse of the day</p><blockquote id="vt"></blockquote><p class="vr" id="vr"></p><button id="vok">Amen</button><p class="vs">King James Version · a new verse every 24 hours</p></div></div>
@@ -392,7 +421,7 @@ function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('votema
 function idbGet(k){return Promise.race([idbGet0(k),new Promise(r=>setTimeout(()=>r(null),1500))])}
 async function idbGet0(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
 async function idbSet(k,v){try{const d=await idb();await new Promise(r=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=r;t.onerror=r})}catch(e){}}
-const APP_BUILD=11;//BUILD
+const APP_BUILD=12;//BUILD
 window.__BUILD=APP_BUILD;
 const APP_URL=DATA_URL.replace(/data\/$/,'app/');
 const BASE_MAN=()=>window.__DATAMAN||BUILT_MANIFEST;
@@ -441,7 +470,7 @@ Promise.all([getData('counties-albers-10m.json',1),getData('reg.json',1),getData
 }).catch(err=>{$('load').textContent='The map could not load. Check your connection and reload.';console.error(err)});
 
 const TABS={vote:["Who's registered where",'Democrats, Republicans and independents in every US county. Drag, zoom, or tap a county.','lead'],hunt:['Hunting licenses','Hunting license holders in every state, and sales by county where reported. Drag, zoom, or tap a state or county.','hunt'],ov:['Overlays','Maps to compare with how places vote: church membership, college degrees and electric cars. Also weather, tornadoes, shark and bear attacks, gun deaths and sex offender registry counts.','ov'],fa:['Firearms','NFA items registered with ATF (suppressors, SBRs, SBSs and more), and gun sale background checks by state, plus Utah by county.','fa']};
-function setTab(t){if(GAME){GAME=null;gc.selectAll('path').classed('ghl',false)}['vote','hunt','fa','ov'].forEach(k=>$('t-'+k).setAttribute('aria-selected',String(k===t)));document.body.classList.toggle('hunt',t==='hunt');document.body.classList.toggle('ov',t==='ov');document.body.classList.toggle('fa',t==='fa');$('ttl').textContent=TABS[t][0];$('sub').textContent=TABS[t][1];setMode(TABS[t][2])}
+function setTab(t){if(GAME){GAME=null;gc.selectAll('path').classed('ghl',false)}['vote','hunt','fa','ov','facts'].forEach(k=>$('t-'+k).setAttribute('aria-selected',String(k===t)));document.body.classList.toggle('facts',t==='facts');if(t==='facts'){$('ttl').textContent='Facts';$('sub').textContent='How counties are shifting, who is moving in, and birth rates, from the same data as the maps. Recalculated every Wednesday when the data updates.';renderFacts();return}document.body.classList.toggle('hunt',t==='hunt');document.body.classList.toggle('ov',t==='ov');document.body.classList.toggle('fa',t==='fa');$('ttl').textContent=TABS[t][0];$('sub').textContent=TABS[t][1];setMode(TABS[t][2])}
 $('t-vote').onclick=()=>setTab('vote');$('t-hunt').onclick=()=>{if(HUNT)setTab('hunt')};$('t-fa').onclick=()=>{if(NFA)setTab('fa')};
 [6,3,4,5,7].forEach(k=>$('f-'+k).onclick=()=>{FK=k;[6,3,4,5,7].forEach(j=>$('f-'+j).setAttribute('aria-pressed',String(j===k)));paint();rerender()});
 function setMin(m){document.body.classList.toggle('min',m);cmpLayout();try{localStorage.setItem('cardmin',m?'1':'')}catch(e){}}
@@ -533,7 +562,68 @@ function ovUS(){if(!OV)return '<h2>United States</h2><p class="note">Overlay dat
  const extra=OK==='so'?`<p class="lead"><b>${fmt(Object.values(OV.so.st).reduce((a,b)=>a+b[0],0))} people</b> on state sex offender registries in the 50 states and DC. Tap North Carolina's counties for county counts.</p>`:OK==='gun'?`<p class="lead"><b>${fmt(Object.values(OV.gun).reduce((a,b)=>a+b[1],0))} gun deaths</b> in the 50 states and DC in 2024, about ${usGun()} per 100,000 residents (a simple rate, not age-adjusted). State colours use the CDC's age-adjusted rates.</p>`:OK==='tor'?`<p class="lead">About ${fmt(Math.round(Object.values(OV.torst).reduce((a,b)=>a+b,0)/30))} tornadoes a year across the US.</p>`:OK==='shark'?`<p class="lead">About ${Math.round(Object.values(OV.shark).reduce((a,b)=>a+b,0)/9)} unprovoked bites a year in the US.</p>`:OK==='ev'?(LF()?`<p class="lead"><b>${fmt(Object.values(LF().ev).reduce((a,b)=>a+b[0],0))} electric vehicles</b> were registered in the US in 2024. Pickup trucks are not shown: no free public counts exist by state or county.</p>`:''):OK==='tj'?(LF()?`<p class="lead">${Object.values(LF().stores).filter(s=>s[0]&&!s[1]).length} counties have only Trader Joe's, ${Object.values(LF().stores).filter(s=>s[1]&&!s[0]).length} only Cracker Barrel, and ${Object.values(LF().stores).filter(s=>s[0]&&s[1]).length} have both.</p>`:''):OK==='births'?bUS():OK==='bear'?`<p class="lead">${Object.values(OV.bear).reduce((a,b)=>a+b[0],0)} people killed by bears in the US from 2001 to 2025.</p>`:`<p class="lead">The middle US county: <b>${o.f(ovUSmed())}</b> ${o.u}.</p>`;
  return `<h2>United States</h2><p class="where">${o.q}</p><span class="tag">${o.t}</span>${extra}<p class="lead">Highest: ${top}.</p><p class="lead">Tap a ${o.lv==='c'?'county':'state'} for details.</p><p class="note">${o.note}</p>`}
 ['rain','snow','temp','tor','shark','bear','gun','so','church','col','ev','births'].forEach(k=>$('o-'+k).onclick=()=>{OK=k;['rain','snow','temp','tor','shark','bear','gun','so','church','col','ev','births'].forEach(j=>$('o-'+j).setAttribute('aria-pressed',String(j===k)));paint();rerender()});
-$('t-ov').onclick=()=>setTab('ov');
+$('t-ov').onclick=()=>setTab('ov');$('t-facts').onclick=()=>setTab('facts');
+addEventListener('resize',()=>{if(document.body.classList.contains('facts'))factsPad()});
+function factsPad(){const F=$('facts'),hd=document.querySelector('header').getBoundingClientRect();if(innerWidth>760){F.style.paddingTop='12px';F.style.paddingLeft=(hd.right+20)+'px'}else{F.style.paddingLeft='';F.style.paddingTop=(hd.bottom+10)+'px'}}
+function renderFacts(){const F=$('facts');try{F.innerHTML=factsHTML()}catch(e){F.innerHTML='<div class="fx"><section><p>Facts could not be built: '+esc(String(e))+'</p></section></div>'}factsPad();F.scrollTop=0}
+function factsHTML(){
+ const L=LIGHT(),WC=L?'#b57f22':'#c8902f',BC=L?'#7d52c9':'#9b6fe0';
+ const M=PRES?.m||{},Y=PRES?.years||[],iA=Y.indexOf(2012),iB=Y.length-1,yA=Y[iA],yB=Y[iB],i08=Y.indexOf(2008);
+ const C=RACE?.c||{},BI=LF()?.births||{},NM={};counties.forEach(f=>NM[f.id]=f.properties.name);
+ const nm=id=>`${esc(NM[id]||id)}`,ab=id=>NAMES[id.slice(0,2)]?.[1]||'',pop=id=>C[id]?.[0]||0;
+ const mg=v=>{const r=Math.round(Math.abs(v));return r===0?'Even':(v>0?'D+':'R+')+r};
+ const all=Object.keys(M).filter(k=>M[k][iA]!=null&&M[k][iB]!=null);
+ const cnt=(i,f)=>all.filter(k=>f(M[k][i])).length;
+ const hrA=cnt(iA,v=>v<=-40),hrB=cnt(iB,v=>v<=-40),hbA=cnt(iA,v=>v>=40),hbB=cnt(iB,v=>v>=40);
+ const newR=all.filter(k=>M[k][iB]<=-40&&M[k][iA]>-40),newB=all.filter(k=>M[k][iB]>=40&&M[k][iA]<40);
+ const tile=(k,big,from,col)=>`<div class="tile"><div class="k"><span class="fsw" style="background:${col}"></span>${k}</div><div class="big">${big}</div><div class="from">${from}</div></div>`;
+ const dR=leadColor(-.35),dD=leadColor(.35);
+ const bRate=id=>{const b=BI[id];return b&&b[2]!=null&&b[3]!=null?b:null};
+ const bLine=id=>{const b=bRate(id);return b?`<div class="bw">Births per 1,000: <span class="fsw" style="background:${WC}"></span>White ${b[2].toFixed(1)} · <span class="fsw" style="background:${BC}"></span>Black ${b[3].toFixed(1)}</div>`:''};
+ const big=all.filter(k=>pop(k)>=50000);
+ const shift=k=>M[k][iB]-M[k][iA];
+ const toR=big.slice().sort((a,b)=>shift(a)-shift(b)).slice(0,8),toD=big.slice().sort((a,b)=>shift(b)-shift(a)).slice(0,8);
+ const mx=Math.max(...toR.map(k=>-shift(k)),...toD.map(shift));
+ const row=(k,v,w,col,tt)=>`<div class="rw" title="${tt}"><div class="nm"><b>${nm(k)}, ${ab(k)}</b><span>${mg(M[k][iA])} → ${mg(M[k][iB])}</span>${bLine(k)}</div><div class="trk"><i style="left:0;width:${Math.max(2,w*100)}%;background:${col}"></i></div><div class="v">${v}</div></div>`;
+ const list=(ks,col)=>ks.map(k=>row(k,Math.round(Math.abs(shift(k))),Math.abs(shift(k))/mx,col,`${NM[k]}: ${mg(M[k][iA])} in ${yA}, ${mg(M[k][iB])} in ${yB}`)).join('');
+ // Black share growth
+ const rc=Object.keys(C).filter(k=>C[k][0]>=50000&&C[k][2]&&C[k][3]&&M[k]&&M[k][iB]!=null&&M[k][i08]!=null);
+ const bg=k=>C[k][3][1]-C[k][2][1];
+ const topB=rc.slice().sort((a,b)=>bg(b)-bg(a)).slice(0,8),mb=Math.max(...topB.map(bg));
+ const brow=k=>`<div class="rw" title="${NM[k]}: Black share ${C[k][2][1]}% in 2008, ${C[k][3][1]}% in 2024"><div class="nm"><b>${nm(k)}, ${ab(k)}</b><span>Vote: ${mg(M[k][i08])} (2008) → ${mg(M[k][iB])} (${yB})</span>${bLine(k)}</div><div class="trk"><i style="left:0;width:${bg(k)/mb*100}%;background:${BC}"></i></div><div class="v">+${bg(k)}</div></div>`;
+ const avg=a=>a.length?a.reduce((p,q)=>p+q,0)/a.length:0;
+ const dS=rc.filter(k=>M[k][iB]>=20),rS=rc.filter(k=>M[k][iB]<=-20),cS=rc.filter(k=>Math.abs(M[k][iB])<20);
+ const sh=v=>(v>=0?'+':'')+v.toFixed(1);
+ // births by lean
+ const bc=Object.keys(BI).filter(k=>k.length===5&&!k.endsWith('999')&&bRate(k)&&M[k]&&M[k][iB]!=null);
+ const G=[['Won by Republicans by 20+',bc.filter(k=>M[k][iB]<=-20),dR],['Within 20 points',bc.filter(k=>Math.abs(M[k][iB])<20),'var(--mute)'],['Won by Democrats by 20+',bc.filter(k=>M[k][iB]>=20),dD]];
+ const gv=G.map(g=>[avg(g[1].map(k=>BI[k][2])),avg(g[1].map(k=>BI[k][3]))]),gm=Math.max(...gv.flat());
+ const LG=[['Won by Republicans by 20+',Object.keys(C).filter(k=>M[k]&&M[k][iB]!=null&&M[k][iB]<=-20&&C[k][3]),dR],['Within 20 points',Object.keys(C).filter(k=>M[k]&&M[k][iB]!=null&&Math.abs(M[k][iB])<20&&C[k][3]),'var(--mute)'],['Won by Democrats by 20+',Object.keys(C).filter(k=>M[k]&&M[k][iB]!=null&&M[k][iB]>=20&&C[k][3]),dD]];
+ const lv=LG.map(g=>{let p=0,b=0;g[1].forEach(k=>{p+=C[k][0];b+=C[k][0]*C[k][3][1]/100});return[b/p*100,p,b]}),lm=Math.max(...lv.map(x=>x[0]));
+ const pctS=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+ const eb=G.map(g=>{let bb=0,tt=0;g[1].forEach(k=>{if(C[k]&&C[k][3]){bb+=BI[k][3]/1000*C[k][0]*C[k][3][1]/100;tt+=BI[k][0]}});return[bb,tt]});
+ const flips=bc.filter(k=>(M[k][iB]<=-40&&M[k][iA]>-40)||(M[k][iB]>=40&&M[k][iA]<40));
+ const asof=k=>{const f=(window.__DATAMAN||BUILT_MANIFEST).files[k];return f?new Date(f.updated).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):''};
+ return `<div class="fx">
+<section><h3>Counties at the extremes</h3><h2>Counties won by 40 points or more, ${yA} vs ${yB}</h2><p class="dek">Presidential vote margin in each county. A 40-point win is roughly 70% to 30% or wider.</p>
+<div class="tiles">${tile('Hard Republican (R+40 or more)',fmt(hrB),`up from ${fmt(hrA)} in ${yA}`,dR)}${tile('Hard Democratic (D+40 or more)',fmt(hbB),`${hbB<hbA?'down':'up'} from ${fmt(hbA)} in ${yA}`,dD)}${tile(`Became hard Republican since ${yA}`,fmt(newR.length),'counties crossed R+40',dR)}${tile(`Became hard Democratic since ${yA}`,fmt(newB.length),'counties crossed D+40',dD)}</div>
+<p class="callout">Of ${fmt(all.length)} counties, <b>${fmt(hrB)}</b> voted Republican by 40+ points in ${yB} and <b>${fmt(hbB)}</b> voted Democratic by 40+ points.</p></section>
+<section><h3>Biggest shifts</h3><h2>Counties of 50,000+ people that moved the most, ${yA} to ${yB}</h2><p class="dek">Bar length is the change in vote margin, in points. Birth rates appear where the CDC names the county (100,000+ people).</p>
+<div class="cols"><div><p class="gl" style="text-align:left;margin:0 0 4px"><span class="fsw" style="background:${dR}"></span>Toward Republicans</p>${list(toR,dR)}</div><div><p class="gl" style="text-align:left;margin:0 0 4px"><span class="fsw" style="background:${dD}"></span>Toward Democrats</p>${list(toD,dD)}</div></div></section>
+<section><h3>Black population growth</h3><h2>Where the Black share of residents grew most, 2008 to 2024</h2><p class="dek">Counties of 50,000+ people. Bar and number show the rise in the Black share of residents, in percentage points.</p>
+${topB.map(brow).join('')}
+<div class="tiles" style="margin-top:14px">${tile('Counties Democrats won by 20+',sh(avg(dS.map(bg)))+' pts',`average change in Black share, ${dS.length} counties`,dD)}${tile('Counties within 20 points',sh(avg(cS.map(bg)))+' pts',`average change, ${cS.length} counties`,'var(--mute)')}${tile('Counties Republicans won by 20+',sh(avg(rS.map(bg)))+' pts',`average change, ${rS.length} counties`,dR)}</div>
+<p class="dek" style="margin-top:10px">Leans use the ${yB} presidential margin. Race shares are whole percentages, so small changes are rounded.</p></section>
+<section><h3>Black residents and births by county lean</h3><h2>Where Black residents live, and where Black babies are born</h2><p class="dek">All counties, grouped by the ${yB} presidential margin. Shares are weighted by population.</p>
+<div class="gb">${LG.map((g,i)=>`<div class="grp"><div class="bars"><div title="Black share of residents: ${lv[i][0].toFixed(1)}%" style="height:${lv[i][0]/lm*120}px;background:${BC}"><span>${lv[i][0].toFixed(0)}%</span></div></div><div class="gl"><span class="fsw" style="background:${g[2]}"></span>${g[0]}</div><div class="gn">${fmt(Math.round(lv[i][1]/1e6))} million residents, ${g[1].length} counties</div></div>`).join('')}</div>
+<p class="callout">In counties Democrats won by 20+ points, <b>${lv[2][0].toFixed(0)}%</b> of residents are Black, compared with <b>${lv[0][0].toFixed(0)}%</b> in counties Republicans won by 20+. Those Democratic counties hold <b>${pctS(lv[2][2],lv.reduce((p,q)=>p+q[2],0))}</b> of the country's Black residents but <b>${pctS(lv[2][1],lv.reduce((p,q)=>p+q[1],0))}</b> of all residents.</p>
+<p class="callout">In the large counties the CDC names, an estimated <b>${pctS(eb[2][0],eb[2][1])}</b> of babies in Democratic-leaning (D+20) counties were born to Black mothers, versus <b>${pctS(eb[0][0],eb[0][1])}</b> in Republican-leaning (R+20) counties. The Black birth rate is ${gv[2][1].toFixed(1)} per 1,000 in those Democratic counties and ${gv[0][1].toFixed(1)} in the Republican ones (chart below), so the gap comes from how many Black residents live there, not from higher birth rates.</p>
+<p class="dek" style="margin-top:8px">Estimate: Black birth rate × Black share × county population, for the ${bc.length} counties with a CDC rate. Race shares are rounded to whole percentages.</p></section>
+<section><h3>Birth rates</h3><h2>Births per 1,000 residents in 2025, by mother's race and how the county voted</h2><p class="dek">Average of the ${bc.length} counties the CDC names (100,000+ people) that have both rates. Smaller counties are not included: the CDC only reports them combined, at the state level.</p>
+<div class="key"><span><span class="fsw" style="background:${WC}"></span>White mothers</span><span><span class="fsw" style="background:${BC}"></span>Black mothers</span></div>
+<div class="gb">${G.map((g,i)=>`<div class="grp"><div class="bars"><div title="White mothers: ${gv[i][0].toFixed(1)} per 1,000" style="height:${gv[i][0]/gm*120}px;background:${WC}"><span>${gv[i][0].toFixed(1)}</span></div><div title="Black mothers: ${gv[i][1].toFixed(1)} per 1,000" style="height:${gv[i][1]/gm*120}px;background:${BC}"><span>${gv[i][1].toFixed(1)}</span></div></div><div class="gl"><span class="fsw" style="background:${g[2]}"></span>${g[0]}</div><div class="gn">${g[1].length} counties</div></div>`).join('')}</div>
+${flips.length?`<p class="gl" style="text-align:left;margin:18px 0 4px">Largest counties that became hard red or hard blue since ${yA}</p><p class="dek" style="margin:0 0 4px">Births per 1,000 in 2025 by mother's race.</p>${flips.sort((a,b)=>pop(b)-pop(a)).slice(0,12).sort((a,b)=>shift(a)-shift(b)).map(k=>`<div class="rw" style="grid-template-columns:minmax(0,1fr) auto"><div class="nm"><b>${nm(k)}, ${ab(k)}</b><span>${mg(M[k][iA])} → ${mg(M[k][iB])}</span></div><div class="bw" style="text-align:right">White ${BI[k][2].toFixed(1)} · Black ${BI[k][3].toFixed(1)}</div></div>`).join('')}`:''}</section>
+<section class="src"><b>Sources.</b> Vote margins: county presidential results (pmheideman, Zenodo; tonmcg and Data.gov for AK, HI and DC), updated ${asof('pres.json')}. Race shares: Census and SEER population estimates for 2008 and 2024, updated ${asof('race.json')}. Births: CDC WONDER Natality, final 2025 data, updated ${asof('life.json')}. Race groups include Hispanic mothers of that race. Rates from fewer than 20 births are not shown. These facts are recalculated from the map data every Wednesday when it updates. They show what happened together, not why.</section></div>`}
 BRN.forEach((_,i)=>$('br-'+i).onclick=()=>{BR=i;BRN.forEach((_,j)=>$('br-'+j).setAttribute('aria-pressed',String(j===i)));paint();rerender()});
 function bAll(st){const B=LF().births;return B[st]}
 function bUSrate(){const B=LF().births;let n=0,p=0;Object.keys(B).filter(k=>k.length===2).forEach(k=>{n+=B[k][0];p+=B[k][0]/B[k][1]*1000});return[n,n/p*1000]}

@@ -1,11 +1,11 @@
 {
- "build": 11,
- "notes": "rev11: new Births 2025 overlay, by mother's race",
+ "build": 12,
+ "notes": "rev12: new Facts tab",
  "minApk": 23,
  "apk": {
   "code": 24,
   "name": "3.3",
   "url": "https://raw.githubusercontent.com/vadoiski/votemap-data/main/app/VoterMap.apk",
-  "notes": "rev11: new Births 2025 overlay, by mother's race"
+  "notes": "rev12: new Facts tab"
  }
 }
