@@ -26,7 +26,7 @@ if(h)document.write(h);else location.href='app.html'})()</script>
 ''' % BUILD
 open(os.path.join(A, 'index.html'), 'w').write(loader)
 D = {}
-for n in ['counties-albers-10m.json', 'reg.json', 'cities.json', 'pres.json', 'race.json', 'hunt.json', 'nfa.json', 'nics.json', 'ov.json']:
+for n in ['counties-albers-10m.json', 'reg.json', 'cities.json', 'pres.json', 'race.json', 'hunt.json', 'nfa.json', 'nics.json', 'ov.json', 'life.json']:
     D[n] = json.load(open(os.path.join(S, n)))
 D['zips.txt'] = open(os.path.join(S, 'zips.txt')).read()
 man = json.load(open(os.path.join(S, 'manifest.json')))
