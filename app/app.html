@@ -70,7 +70,7 @@ body.hunt #m-lead,body.hunt #m-ind,body.fa #m-lead,body.fa #m-ind,body.ov #m-lea
 #cardshow{position:fixed;right:12px;top:12px;z-index:3;display:none;box-shadow:0 4px 16px rgb(0 0 0/.15)}
 body.min #card{display:none}body.min #cardshow{display:block}
 @media(min-width:761px){#map{right:364px}body.min #map{right:0}}
-#cmpbar{display:none;margin-top:8px;align-items:center;gap:8px;font-size:13px}body.ov #cmpbar{display:flex}
+#cmpbar{display:none;margin-top:8px;align-items:center;gap:8px;font-size:13px;white-space:nowrap}body.ov #cmpbar{display:flex}
 #cmpsel{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:0 10px;font:inherit;font-size:14px}
 #map2{position:fixed;display:none;inset:0}#map2 svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 body.cmp #map2{display:block}
@@ -228,9 +228,9 @@ button.ghost{border-color:var(--line)}
   <button id="m-hunt" aria-pressed="false" hidden>Hunting licenses</button>
   <button id="f-6" class="fab" aria-pressed="true">All NFA items</button><button id="f-3" class="fab" aria-pressed="false">Suppressors</button><button id="f-4" class="fab" aria-pressed="false">SBRs</button><button id="f-5" class="fab" aria-pressed="false">SBSs</button><button id="f-7" class="fab" aria-pressed="false">Sales (background checks)</button>
   <button id="o-church" class="ovb" aria-pressed="false">⛪ Church membership</button><button id="o-col" class="ovb" aria-pressed="false">🎓 College degrees</button><button id="o-ev" class="ovb" aria-pressed="false">🔌 Electric cars</button><button id="o-rain" class="ovb" aria-pressed="true">🌧️ Rainfall</button><button id="o-snow" class="ovb" aria-pressed="false">❄️ Snowfall</button><button id="o-temp" class="ovb" aria-pressed="false">🌡️ Temperature</button><button id="o-tor" class="ovb" aria-pressed="false">🌪️ Tornadoes</button><button id="o-shark" class="ovb" aria-pressed="false">🦈 Shark bites</button><button id="o-bear" class="ovb" aria-pressed="false">🐻 Bear attacks</button><button id="o-gun" class="ovb" aria-pressed="false">Gun deaths</button><button id="o-so" class="ovb" aria-pressed="false">Sex offender registry</button>
-  <div id="cmpbar"><label for="cmpsel">Compare with</label><select id="cmpsel"><option value="">Off (one map)</option><option value="pres">2024 presidential vote</option><option value="reg">Party registration lead</option></select></div>
   <button id="reset" class="ghost">Whole US</button>
  </div>
+ <div id="cmpbar"><label for="cmpsel">Compare with</label><select id="cmpsel"><option value="">Off (one map)</option><option value="pres">2024 presidential vote</option><option value="reg">Party registration lead</option></select></div>
 </header>
 <aside id="card"><button id="cardmin" class="ghost" aria-label="Hide details" title="Hide details">−</button><div id="cb" aria-live="polite"></div></aside>
 <button id="cardshow" aria-label="Show details">Show details</button>
@@ -387,7 +387,7 @@ function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('votema
 function idbGet(k){return Promise.race([idbGet0(k),new Promise(r=>setTimeout(()=>r(null),1500))])}
 async function idbGet0(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
 async function idbSet(k,v){try{const d=await idb();await new Promise(r=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=r;t.onerror=r})}catch(e){}}
-const APP_BUILD=6;//BUILD
+const APP_BUILD=7;//BUILD
 window.__BUILD=APP_BUILD;
 const APP_URL=DATA_URL.replace(/data\/$/,'app/');
 const BASE_MAN=()=>window.__DATAMAN||BUILT_MANIFEST;
@@ -596,7 +596,7 @@ function buildMap2(){if(svg2)return;svg2=d3.select('#map2').insert('svg',':first
  const t=d3.zoomTransform(svg.node());g2.attr('transform',t);svg2.node().__zoom=t}
 function cmpLayout(){const M=$('map'),N=$('map2');if(!document.body.classList.contains('cmp')){for(const e of [M,N])e.removeAttribute('style');return}
  const W=innerWidth,H=innerHeight,mob=W<=760,hd=document.querySelector('header').getBoundingClientRect(),cd=$('card').getBoundingClientRect(),cv=!document.body.classList.contains('min'),gap=8;
- let L,T,Rr,B;if(mob){L=6;Rr=6;T=hd.bottom+6;B=cv?H-cd.top+6:70}else{L=hd.right+12;T=12;Rr=cv?W-cd.left+12:76;B=12}
+ let L,T,Rr,B;if(mob){L=6;Rr=6;T=hd.bottom+6;B=cv?H-cd.top+6:70}else{L=hd.right+12;T=cv?12:64;Rr=cv?W-cd.left+12:12;B=12}
  const w=W-L-Rr,ht=H-T-B,side=Math.min((w-gap)/2/975,ht/610)>Math.min(w/975,(ht-gap)/2/610);
  const set=(e,l,t,ww,hh)=>{e.style.cssText=`left:${l}px;top:${t}px;width:${ww}px;height:${hh}px;right:auto;bottom:auto`};
  if(side){const pw=(w-gap)/2;set(M,L,T,pw,ht);set(N,L+pw+gap,T,pw,ht)}else{const ph=(ht-gap)/2;set(M,L,T,w,ph);set(N,L,T+ph+gap,w,ph)}}

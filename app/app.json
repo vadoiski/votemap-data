@@ -1,11 +1,11 @@
 {
- "build": 6,
- "notes": "rev6: compare two maps side by side in the Overlays tab.",
+ "build": 7,
+ "notes": "rev7: the Compare with menu now has its own row on phones.",
  "minApk": 23,
  "apk": {
   "code": 24,
   "name": "3.3",
   "url": "https://raw.githubusercontent.com/vadoiski/votemap-data/main/app/VoterMap.apk",
-  "notes": "rev6: compare two maps side by side in the Overlays tab."
+  "notes": "rev7: the Compare with menu now has its own row on phones."
  }
 }
