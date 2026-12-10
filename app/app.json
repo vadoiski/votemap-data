@@ -1,11 +1,11 @@
 {
- "build": 1,
- "notes": "Self-updating app: new screens download on their own, and you get a prompt when a new APK is out.",
+ "build": 2,
+ "notes": "Test update to check that app updates work. Nothing else changed.",
  "minApk": 23,
  "apk": {
-  "code": 23,
-  "name": "3.2",
+  "code": 24,
+  "name": "3.3",
   "url": "https://raw.githubusercontent.com/vadoiski/votemap-data/main/app/VoterMap.apk",
-  "notes": "Self-updating app: new screens download on their own, and you get a prompt when a new APK is out."
+  "notes": "Test update to check that app updates work. Nothing else changed."
  }
 }

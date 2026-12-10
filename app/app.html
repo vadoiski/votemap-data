@@ -376,7 +376,7 @@ function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('votema
 function idbGet(k){return Promise.race([idbGet0(k),new Promise(r=>setTimeout(()=>r(null),1500))])}
 async function idbGet0(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
 async function idbSet(k,v){try{const d=await idb();await new Promise(r=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=r;t.onerror=r})}catch(e){}}
-const APP_BUILD=1;//BUILD
+const APP_BUILD=2;//BUILD
 window.__BUILD=APP_BUILD;
 const APP_URL=DATA_URL.replace(/data\/$/,'app/');
 const BASE_MAN=()=>window.__DATAMAN||BUILT_MANIFEST;
