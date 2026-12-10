@@ -1,11 +1,11 @@
 {
- "build": 9,
- "notes": "rev9: smaller color keys in compare mode.",
+ "build": 10,
+ "notes": "rev10: test update. Nothing else changed.",
  "minApk": 23,
  "apk": {
   "code": 24,
   "name": "3.3",
   "url": "https://raw.githubusercontent.com/vadoiski/votemap-data/main/app/VoterMap.apk",
-  "notes": "rev9: smaller color keys in compare mode."
+  "notes": "rev10: test update. Nothing else changed."
  }
 }
