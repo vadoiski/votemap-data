@@ -78,7 +78,9 @@ body.cmp #map2{display:block}
 #leg2 .ramp{height:10px;border-radius:4px;margin:6px 0 3px}#leg2 .ends{display:flex;justify-content:space-between;color:var(--mute)}
 .mlab{display:none}body.cmp .mlab{display:block;position:absolute;right:8px;top:8px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}
 body.cmp #map,body.cmp #map2{border:1px solid var(--line);border-radius:12px}
-@media(max-width:760px){#leg2{display:none}}
+.mleg{display:none}
+@media(max-width:760px){#leg2{display:none}body.cmp .mleg{display:block;position:absolute;left:8px;bottom:8px;width:min(46%,190px);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:11px;z-index:1}
+ .mleg .ramp{height:8px;border-radius:3px;margin:3px 0 2px}.mleg .ends{display:flex;justify-content:space-between;color:var(--mute)}.mleg .ends b{color:var(--ink);font-weight:600}}
 #load{position:fixed;inset:0;display:grid;place-items:center;font-size:15px;color:var(--mute);z-index:1}
 @media(max-width:760px){
  header{padding:10px 12px}h1{font-size:18px}.sub{display:none}
@@ -212,7 +214,7 @@ button.ghost{border-color:var(--line)}
 </head>
 <body>
 <div id="load">Loading the county map…</div>
-<div id="map"><div class="mlab" id="mlab1"></div></div><div id="map2"><div class="mlab" id="mlab2"></div><div id="leg2"></div></div>
+<div id="map"><div class="mlab" id="mlab1"></div><div class="mleg" id="mleg1"></div></div><div id="map2"><div class="mlab" id="mlab2"></div><div class="mleg" id="mleg2"></div><div id="leg2"></div></div>
 <header>
  <div class="tabs" role="tablist" aria-label="Map topic"><button id="t-vote" role="tab" aria-selected="true">Voters</button><button id="t-hunt" role="tab" aria-selected="false">Hunting</button><button id="t-fa" role="tab" aria-selected="false">Firearms</button><button id="t-ov" role="tab" aria-selected="false">Overlays</button><button id="gear" aria-label="Settings" title="Settings">⚙</button></div>
  <h1 id="ttl">Who's registered where</h1>
@@ -387,7 +389,7 @@ function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('votema
 function idbGet(k){return Promise.race([idbGet0(k),new Promise(r=>setTimeout(()=>r(null),1500))])}
 async function idbGet0(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
 async function idbSet(k,v){try{const d=await idb();await new Promise(r=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=r;t.onerror=r})}catch(e){}}
-const APP_BUILD=7;//BUILD
+const APP_BUILD=8;//BUILD
 window.__BUILD=APP_BUILD;
 const APP_URL=DATA_URL.replace(/data\/$/,'app/');
 const BASE_MAN=()=>window.__DATAMAN||BUILT_MANIFEST;
@@ -586,7 +588,7 @@ function cmpVal(k,id){if(k==='pres'){const a=PRES?.m?.[id];const v=a?a[a.length-
 function cmpFill(id){const k=CMP;if(k==='pres'||k==='reg'){const v=cmpVal(k,id);return v==null?css('--na'):leadColor(v)}const o=OK;OK=k;const c=ovFill(id);OK=o;return c}
 function cmpText(k,id){const v=cmpVal(k,id);if(v==null)return 'No data';if(k==='pres'||k==='reg'){const p=Math.round(Math.abs(v)*100);return p===0?'Even':(v>0?'D+':'R+')+p}return `${OVD[k].f(v)} ${OVD[k].u}`}
 function cmpLegend(){const L=$('leg2'),k=CMP;if(!L||!k)return;if(k==='pres'||k==='reg'){const st=d3.range(-.45,.4501,.09).map(t=>leadColor(t));L.innerHTML=`<b>${k==='pres'?'2024 presidential vote, margin by county':'Party registration lead, by county'}</b><div class="ramp" style="background:linear-gradient(90deg,${st.join(',')})"></div><div class="ends"><span>R +45</span><span>even</span><span>D +45</span></div>${k==='reg'?'<div style="font-size:12px;color:var(--mute);margin-top:4px">States without party registration show a modeled statewide estimate.</div>':'<div style="font-size:12px;color:var(--mute);margin-top:4px">Official county results, Nov 2024.</div>'}`}else{const o=OK;OK=k;ovLegend(L);OK=o}
- $('mlab1').textContent=OVD[OK]?.t||'';$('mlab2').textContent=cmpName(k)}
+ $('mlab1').textContent=OVD[OK]?.t||'';$('mlab2').textContent=cmpName(k);$('mleg1').innerHTML=OVD[OK]?miniLeg(OK):'';$('mleg2').innerHTML=miniLeg(k)}
 function buildMap2(){if(svg2)return;svg2=d3.select('#map2').insert('svg',':first-child').attr('viewBox','0 0 975 610').attr('preserveAspectRatio','xMidYMid meet');g2=svg2.append('g');
  g2.append('g').selectAll('path').data(counties).join('path').attr('class','c2').attr('d',path)
   .on('mousemove',(e,d)=>{tip.innerHTML=`<b>${esc(d.properties.name)}, ${NAMES[d.id.slice(0,2)]?.[1]||''}</b><br>${esc(cmpName(CMP))}: ${esc(cmpText(CMP,d.id))}`;tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+14)+'px'})
@@ -601,6 +603,11 @@ function cmpLayout(){const M=$('map'),N=$('map2');if(!document.body.classList.co
  const set=(e,l,t,ww,hh)=>{e.style.cssText=`left:${l}px;top:${t}px;width:${ww}px;height:${hh}px;right:auto;bottom:auto`};
  if(side){const pw=(w-gap)/2;set(M,L,T,pw,ht);set(N,L+pw+gap,T,pw,ht)}else{const ph=(ht-gap)/2;set(M,L,T,w,ph);set(N,L,T+ph+gap,w,ph)}}
 addEventListener('resize',()=>cmpLayout());try{const ro=new ResizeObserver(()=>{if(document.body.classList.contains('cmp'))cmpLayout()});ro.observe($('card'));ro.observe(document.querySelector('header'))}catch(e){}
+function miniLeg(k){let st,lo,hi,lw,hw;
+ if(k==='pres'||k==='reg'){st=d3.range(-.45,.4501,.09).map(t=>leadColor(t));lo='R +45';hi='D +45';lw='More Republican';hw='More Democratic'}
+ else{const o=OK;OK=k;const c=ovScale(),d=OVD[k].d;st=d3.range(0,1.01,.1).map(t=>c(d[0]+t*(d[1]-d[0])));OK=o;const u=k==='temp'?'°':(k==='church'||k==='col')?'%':'';lo=d[0]+u;hi=d[1]+u+'+';
+  const w={temp:['Colder','Warmer'],rain:['Drier','Wetter'],snow:['Less snow','More snow']}[k]||['Less','More'];lw=w[0];hw=w[1]}
+ return `<div class="ends"><b>${lw}</b><b>${hw}</b></div><div class="ramp" style="background:linear-gradient(90deg,${st.join(',')})"></div><div class="ends"><span>${lo}</span><span>${hi}</span></div>`}
 function paint2(){if(!CMP||!svg2)return;g2.selectAll('path.c2').attr('fill',d=>cmpFill(d.id)).classed('sel',d=>d.id===sel);cmpLegend()}
 function setCmp(k){CMP=k;if(k&&!counties)return;document.body.classList.toggle('cmp',!!k&&mode==='ov');cmpLayout();if(k){buildMap2();paint2()}rerender()}
 function cmpRow(id){if(!CMP||!id)return '';return `<div class="row" style="border-top:1px solid var(--line);margin-top:8px"><span></span><b>${esc(cmpName(CMP))}</b><span class="n">${esc(cmpText(CMP,id).replace(/ (of|per|a year|year-round).*$/,''))}</span><span class="p"></span></div>`}
