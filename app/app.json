@@ -1,11 +1,11 @@
 {
- "build": 2,
- "notes": "Test update to check that app updates work. Nothing else changed.",
+ "build": 3,
+ "notes": "Test update to check that app updates work. Settings now shows the app version as rev1, rev2 and so on.",
  "minApk": 23,
  "apk": {
   "code": 24,
   "name": "3.3",
   "url": "https://raw.githubusercontent.com/vadoiski/votemap-data/main/app/VoterMap.apk",
-  "notes": "Test update to check that app updates work. Nothing else changed."
+  "notes": "Test update to check that app updates work. Settings now shows the app version as rev1, rev2 and so on."
  }
 }

@@ -376,7 +376,7 @@ function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('votema
 function idbGet(k){return Promise.race([idbGet0(k),new Promise(r=>setTimeout(()=>r(null),1500))])}
 async function idbGet0(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
 async function idbSet(k,v){try{const d=await idb();await new Promise(r=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=r;t.onerror=r})}catch(e){}}
-const APP_BUILD=2;//BUILD
+const APP_BUILD=3;//BUILD
 window.__BUILD=APP_BUILD;
 const APP_URL=DATA_URL.replace(/data\/$/,'app/');
 const BASE_MAN=()=>window.__DATAMAN||BUILT_MANIFEST;
@@ -518,7 +518,7 @@ function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}funct
 let DSTAT='';
 async function drawData(){const m=await effManifest(),el=$('dinfo');if(!el)return;const fs=Object.entries(m.files||{}).sort((a,b)=>a[1].updated<b[1].updated?1:-1);const last=fs[0]?fs[0][1].updated:null;
  const lc=lsGet('lastcheck');let log=[];try{log=JSON.parse(lsGet('datalog')||'[]')}catch(e){}
- el.innerHTML=`<div class="dsum"><div><span>Map last updated</span><b>${last?fmtT(last):'–'}</b></div><div><span>Most recent change</span><b>${fs[0]?esc(fs[0][1].label):'–'}</b></div>${window.__APP?`<div><span>App version</span><b>${esc(window.__APKNAME||'')} · screens ${Math.max(APP_BUILD,0)}</b></div><div><span>Last checked online</span><b>${lc?fmtT(lc):'Not yet'}</b></div><div><span>Next automatic check</span><b>${lc?fmtT(new Date(Date.parse(lc)+7*864e5).toISOString()):'Next time you open the app'}</b></div>`:''}</div>
+ el.innerHTML=`<div class="dsum"><div><span>Map last updated</span><b>${last?fmtT(last):'–'}</b></div><div><span>Most recent change</span><b>${fs[0]?esc(fs[0][1].label):'–'}</b></div>${window.__APP?`<div><span>App version</span><b>${esc(window.__APKNAME||'')} rev${APP_BUILD}</b></div><div><span>Last checked online</span><b>${lc?fmtT(lc):'Not yet'}</b></div><div><span>Next automatic check</span><b>${lc?fmtT(new Date(Date.parse(lc)+7*864e5).toISOString()):'Next time you open the app'}</b></div>`:''}</div>
  ${window.__APP?`<button id="dchk"${DATA_URL?'':' disabled'}>${DATA_URL?'Check for updates now':'Online updates are not switched on yet'}</button><div class="dst" id="dst">${esc(DSTAT)}</div>`:`<div class="dst">The web map always loads the newest published data.</div>`}
  ${log.length?`<div class="dlist"><b style="font-size:12px;color:var(--mute)">DOWNLOADED UPDATES</b>${log.slice(-8).reverse().map(x=>`<div class="di"><b>${esc(x.label)}</b><span>${fmtT(x.t)}${x.note?' · '+esc(x.note):''}</span></div>`).join('')}</div>`:''}
  <div class="dlist">${fs.map(([n,f])=>`<div class="di"><b>${esc(f.label)}</b><span>${esc(f.covers)}</span><span>Updated ${fmtT(f.updated)}${f.note?` · <em>${esc(f.note)}</em>`:''}</span></div>`).join('')}</div>`;
