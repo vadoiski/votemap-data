@@ -1,7 +1,7 @@
 import json,hashlib,os,datetime,sys
 S='/tmp/work/site/'
 META={
- 'life.json':('Lifestyle maps',"Trader Joe's and Cracker Barrel stores 2024; 2020 Religion Census; ACS college degrees 2019-23; DOE electric cars 2024",'Added four new overlays: stores, church membership, college degrees, electric cars'),
+ 'life.json':('Lifestyle maps',"2020 Religion Census; ACS college degrees 2019-23; DOE electric cars 2024; CDC births 2025 by mother's race",'Added births per 1,000 in 2025, by race'),
  'reg.json':('Voter registration by party','Each state\'s latest report, mostly Oct to Dec 2026',''),
  'pres.json':('Election results','President 1992 to 2024; U.S. House midterms 1994 to 2026','Added 2026 midterm results for 14 states'),
  'race.json':('Race and ethnicity','Census and SEER estimates for 1992, 2008 and 2024',''),
