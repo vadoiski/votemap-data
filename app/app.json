@@ -1,11 +1,11 @@
 {
- "build": 12,
- "notes": "rev12: new Facts tab",
+ "build": 13,
+ "notes": "rev13: new Reps tab",
  "minApk": 23,
  "apk": {
   "code": 24,
   "name": "3.3",
   "url": "https://raw.githubusercontent.com/vadoiski/votemap-data/main/app/VoterMap.apk",
-  "notes": "rev12: new Facts tab"
+  "notes": "rev13: new Reps tab"
  }
 }
