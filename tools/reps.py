@@ -177,7 +177,7 @@ for b, g in giv.items():
             continue
         if c not in pidx:
             pidx[c] = len(pacs)
-            pacs.append([cm[c][0].title()[:70], (cm[c][2] or '').title()[:70]])
+            pacs.append([cm[c][0].title()[:90], ('' if (cm[c][2] or '').upper() in ('NONE', 'N/A', 'NA') else (cm[c][2] or '').title()[:70])])
         lst.append([pidx[c], round(a)])
     members[b]['pacs'] = lst
 for m in members.values():
