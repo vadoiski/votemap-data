@@ -1,11 +1,11 @@
 {
- "build": 14,
- "notes": "rev14: accounts. Sign up with your email to use the map",
+ "build": 15,
+ "notes": "rev15: fixes typing on the sign-up screen",
  "minApk": 23,
  "apk": {
   "code": 24,
   "name": "3.3",
   "url": "https://raw.githubusercontent.com/vadoiski/votemap-data/main/app/VoterMap.apk",
-  "notes": "rev14: accounts. Sign up with your email to use the map"
+  "notes": "rev15: fixes typing on the sign-up screen"
  }
 }

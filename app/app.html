@@ -546,7 +546,7 @@ function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('votema
 function idbGet(k){return Promise.race([idbGet0(k),new Promise(r=>setTimeout(()=>r(null),1500))])}
 async function idbGet0(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
 async function idbSet(k,v){try{const d=await idb();await new Promise(r=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=r;t.onerror=r})}catch(e){}}
-const APP_BUILD=14;//BUILD
+const APP_BUILD=15;//BUILD
 window.__BUILD=APP_BUILD;
 const APP_URL=DATA_URL.replace(/data\/$/,'app/');
 const BASE_MAN=()=>window.__DATAMAN||BUILT_MANIFEST;
@@ -818,12 +818,13 @@ function verseNow(){let s=null;try{s=JSON.parse(localStorage.getItem('verse')||'
  if(!s||typeof s.i!=='number'){s={i:Math.floor(now/864e5)%VERSES.length,t:now}}
  else if(now-s.t>=864e5){const steps=Math.floor((now-s.t)/864e5);s={i:(s.i+steps)%VERSES.length,t:s.t+steps*864e5}}
  try{localStorage.setItem('verse',JSON.stringify(s))}catch(e){}return VERSES[s.i]}
-function showVerse(){const v=verseNow();$('vt').textContent=v[1];$('vr').textContent=v[0];$('verse').classList.add('on');$('vok').focus()}
+const authOn=()=>{const a=$('auth');return !!(a&&a.classList.contains('on'))};
+function showVerse(){const v=verseNow();$('vt').textContent=v[1];$('vr').textContent=v[0];$('verse').classList.add('on');if(!authOn())$('vok').focus()}
 $('vok').onclick=()=>$('verse').classList.remove('on');
-const sayOn=()=>$('say').classList.contains('on');function sayShow(){$('say').classList.add('on');$('sok').focus()}
+const sayOn=()=>$('say').classList.contains('on');function sayShow(){if(authOn())return;$('say').classList.add('on');$('sok').focus()}
 $('sok').onclick=()=>{$('say').classList.remove('on');$('vok').focus()};
 $('verse').onclick=e=>{if(e.target.id==='verse')sayShow()};
-document.addEventListener('keydown',e=>{if(!$('verse').classList.contains('on'))return;if(e.key==='Enter'||e.key===' ')return;e.preventDefault();e.stopPropagation();if(e.key==='Escape'&&!sayOn())sayShow();else (sayOn()?$('sok'):$('vok')).focus()},true);
+document.addEventListener('keydown',e=>{if(!$('verse').classList.contains('on')||authOn())return;if(e.key==='Enter'||e.key===' ')return;e.preventDefault();e.stopPropagation();if(e.key==='Escape'&&!sayOn())sayShow();else (sayOn()?$('sok'):$('vok')).focus()},true);
 function verseOn(){try{return localStorage.getItem('verseoff')!=='1'}catch(e){return true}}
 
 $('vshow').onclick=()=>{closeSet();showVerse()};
