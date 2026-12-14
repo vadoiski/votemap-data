@@ -10,6 +10,19 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+// Works with both the older keys (SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY) and the newer
+// publishable / secret keys (SUPABASE_PUBLISHABLE_KEYS / SUPABASE_SECRET_KEYS).
+function envKey(legacy: string, multi: string): string {
+  const v = Deno.env.get(legacy);
+  if (v) return v;
+  const m = Deno.env.get(multi) || "";
+  try {
+    const j = JSON.parse(m);
+    if (typeof j === "string") return j;
+    if (Array.isArray(j)) return j[0];
+    return j.default || Object.values(j)[0] as string;
+  } catch (_) { return m.split(",")[0].trim(); }
+}
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
@@ -48,8 +61,8 @@ Deno.serve(async (req) => {
   if (password.length < 8) return json({ error: "Use a password of at least 8 characters." }, 400);
 
   const url = Deno.env.get("SUPABASE_URL")!;
-  const anon = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
-  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const anon = createClient(url, envKey("SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEYS"), { auth: { persistSession: false } });
+  const admin = createClient(url, envKey("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEYS"), { auth: { persistSession: false } });
 
   // signUp respects the project's "Confirm email" setting and sends the confirmation email.
   const { data, error } = await anon.auth.signUp({ email, password });

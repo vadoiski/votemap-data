@@ -11,13 +11,26 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+// Works with both the older keys (SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY) and the newer
+// publishable / secret keys (SUPABASE_PUBLISHABLE_KEYS / SUPABASE_SECRET_KEYS).
+function envKey(legacy: string, multi: string): string {
+  const v = Deno.env.get(legacy);
+  if (v) return v;
+  const m = Deno.env.get(multi) || "";
+  try {
+    const j = JSON.parse(m);
+    if (typeof j === "string") return j;
+    if (Array.isArray(j)) return j[0];
+    return j.default || Object.values(j)[0] as string;
+  } catch (_) { return m.split(",")[0].trim(); }
+}
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, envKey("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEYS"), {
     auth: { persistSession: false },
   });
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
