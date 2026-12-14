@@ -193,6 +193,32 @@ button.ghost{border-color:var(--line)}
 .tabs{align-items:stretch}
 #gear{flex:0 0 38px;min-height:34px;padding:0;background:transparent;color:var(--mute);font-size:18px;border-radius:9px}
 #gear:hover{background:var(--chiphi);color:var(--ink)}
+
+#auth{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:var(--bg);padding:20px;overflow:auto}
+#auth.on{display:grid}
+#auth .abox{display:block;width:min(380px,100%);background:var(--solid);border:1px solid var(--line);border-radius:20px;padding:24px 22px}
+#auth h2{margin:0 0 4px;font-size:22px;font-weight:800}
+#auth .asub{margin:0 0 16px;color:var(--mute);font-size:14px}
+#auth .aseg{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:14px}
+#auth .aseg button{flex:1;min-height:38px;font-size:14px;background:transparent;color:var(--mute);border-radius:8px}
+#auth .aseg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#auth label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+#auth input{width:100%}
+#auth .ago{width:100%;margin-top:16px;background:var(--acc);color:#fff}
+#auth .amsg{min-height:20px;font-size:13.5px;margin-top:10px;color:var(--mute)}
+#auth .amsg.err{color:#e0574f}
+#auth .anote{font-size:12.5px;color:var(--note);margin:12px 0 0;line-height:1.45}
+#acct .arow{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--chip);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13.5px}
+#acct .arow b{word-break:break-all}
+#acct button.sm{min-height:34px;font-size:13px;padding:0 12px;border-radius:99px}
+#acct .ulist{margin-top:10px;font-size:13px}
+#acct .u{border-top:1px solid var(--line);padding:9px 2px}
+#acct .u b{display:block;font-size:13.5px;word-break:break-all}
+#acct .u span{display:block;color:var(--mute);font-size:12px}
+#acct .u .uact{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+#acct .u .uact button{min-height:32px;font-size:12.5px;padding:0 10px;border-radius:99px;background:transparent;color:var(--ink);border:1px solid var(--line)}
+#acct .u .uact button.del{color:#e0574f}
+#acct .ust{font-size:12.5px;color:var(--mute);margin-top:6px;min-height:16px}
 #set{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:rgb(0 0 0/.45);padding:16px}
 #set.on{display:grid}
 #set .box{width:min(420px,100%);max-height:calc(100% - 32px);overflow:auto;background:var(--solid);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 20px 50px var(--shadow)}
@@ -292,8 +318,21 @@ button.ghost{border-color:var(--line)}
 <div id="verse" role="dialog" aria-modal="true" aria-labelledby="vk"><div class="vbox"><p class="vk" id="vk">Verse of the day</p><blockquote id="vt"></blockquote><p class="vr" id="vr"></p><button id="vok">Amen</button><p class="vs">King James Version · a new verse every 24 hours</p></div></div>
 <div id="apkup" role="dialog" aria-modal="true" aria-labelledby="apkt"><div class="vbox"><p class="vk">App update</p><p id="apkt" style="font-weight:700;font-size:17px;margin:0 0 8px"></p><p id="apkn" style="color:var(--mute);font-size:13.5px;margin:0 0 16px"></p><button id="apkgo">Download and install</button><button id="apkno" class="lnk">Later</button></div></div>
 <div id="say" role="alertdialog" aria-modal="true" aria-labelledby="sayt"><div class="vbox"><p id="sayt">Say Christ is Lord</p><button id="sok">Amen</button></div></div>
+<div id="auth" role="dialog" aria-modal="true" aria-labelledby="authttl"><form class="abox" id="authf" novalidate>
+ <h2 id="authttl">Welcome</h2><p class="asub" id="authsub">Log in to see the map.</p>
+ <div class="aseg" role="group" aria-label="Log in or create an account"><button type="button" id="am-in" aria-pressed="true">Log in</button><button type="button" id="am-up" aria-pressed="false">Create account</button></div>
+ <label for="aemail">Email</label><input id="aemail" type="email" autocomplete="email" inputmode="email" required>
+ <label for="apass">Password</label><input id="apass" type="password" autocomplete="current-password" required minlength="8">
+ <div id="apass2w" hidden><label for="apass2">Type the password again</label><input id="apass2" type="password" autocomplete="new-password"></div>
+ <button class="ago" id="ago" type="submit">Log in</button>
+ <div class="amsg" id="amsg" aria-live="polite"></div>
+ <p class="anote" id="anote-in">Forgot your password? Ask the person who shared the app with you to reset it.</p>
+ <p class="anote" id="anote-up" hidden>When you create an account, we record the internet address (IP) you sign up from and its approximate location (city and state) so the app owner can see where sign-ups come from. Your password is stored scrambled (hashed), so nobody, including the app owner, can read it.</p>
+</form></div>
 <div id="set" role="dialog" aria-modal="true" aria-labelledby="setttl"><div class="box">
  <div class="top"><h3 id="setttl">Settings</h3><button class="x" id="setx" aria-label="Close settings">✕</button></div>
+ <h4>Account</h4>
+ <div id="acct"></div>
  <h4>Appearance</h4>
  <div class="seg" role="group" aria-label="Theme"><button id="th-dark" aria-pressed="true">🌙 Dark</button><button id="th-light" aria-pressed="false">☀️ Light</button></div>
  <h4>Map data</h4>
@@ -308,6 +347,74 @@ button.ghost{border-color:var(--line)}
  <div class="seg" role="group" aria-label="Game shown in chart" id="hsel"><button data-k="all" aria-pressed="true">All</button><button data-k="cc" aria-pressed="false">County</button><button data-k="sf" aria-pressed="false">Face-off</button><button data-k="sw" aria-pressed="false">Swing</button></div>
  <div id="hist"></div>
 </div></div>
+<script>
+/* Accounts: email + password through Supabase Auth. Fill in SB_URL and SB_KEY to switch the login on. */
+(function(){
+const SB_URL='https://wyarzszcndcpngoulhvp.supabase.co';//SB_URL
+const SB_KEY='sb_publishable_ahMGgZQRfcpo8daZrGttNQ_6ICEVLMm';//SB_KEY
+if(!SB_URL||!SB_KEY)return;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const get=()=>{try{return JSON.parse(localStorage.getItem('auth')||'null')}catch(e){return null}};
+const put=s=>{try{s?localStorage.setItem('auth',JSON.stringify(s)):localStorage.removeItem('auth')}catch(e){}};
+let S=get(),MODE='in',ADMIN=false,USERS=null,UST='';
+async function call(path,body,tok){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),15000);
+ try{const r=await fetch(SB_URL+path,{method:'POST',signal:ctl.signal,headers:Object.assign({'Content-Type':'application/json','apikey':SB_KEY},tok?{'Authorization':'Bearer '+tok}:{}),body:JSON.stringify(body||{})});
+  let j={};try{j=await r.json()}catch(e){}return{ok:r.ok,status:r.status,j}}
+ catch(e){return{ok:false,status:0,j:{}}}finally{clearTimeout(t)}}
+const errOf=j=>j.error_description||j.msg||j.message||j.error||'Something went wrong. Please try again.';
+const keep=j=>{S={at:j.access_token,rt:j.refresh_token,exp:Date.now()+((j.expires_in||3600)-60)*1000,email:(j.user&&j.user.email)||(S&&S.email)||''};put(S)};
+async function refresh(){if(!S)return false;const r=await call('/auth/v1/token?grant_type=refresh_token',{refresh_token:S.rt});
+ if(r.ok){keep(r.j);return true}
+ if(r.status>=400&&r.status<500){put(null);S=null;return false}
+ return true /* offline or server down: keep the saved login so the map still opens */}
+async function token(){if(S&&Date.now()>S.exp)await refresh();return S&&S.at}
+function setMode(m){MODE=m;$('am-in').setAttribute('aria-pressed',String(m==='in'));$('am-up').setAttribute('aria-pressed',String(m==='up'));
+ $('apass2w').hidden=m!=='up';$('anote-up').hidden=m!=='up';$('anote-in').hidden=m==='up';
+ $('ago').textContent=m==='up'?'Create account':'Log in';$('authttl').textContent=m==='up'?'Create your account':'Welcome';
+ $('authsub').textContent=m==='up'?'Use your email address and pick a password.':'Log in to see the map.';
+ $('apass').autocomplete=m==='up'?'new-password':'current-password';say('')}
+function say(t,err){const e=$('amsg');e.textContent=t;e.classList.toggle('err',!!err)}
+function lock(){$('auth').classList.add('on');setTimeout(()=>{try{$('aemail').focus()}catch(e){}},50)}
+function unlock(){$('auth').classList.remove('on');drawAcct();checkAdmin()}
+$('am-in').onclick=()=>setMode('in');$('am-up').onclick=()=>setMode('up');
+$('authf').onsubmit=async e=>{e.preventDefault();const email=$('aemail').value.trim(),pw=$('apass').value;
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))return say('Enter a valid email address.',1);
+ if(pw.length<8)return say('Passwords are at least 8 characters.',1);
+ const b=$('ago');b.disabled=true;
+ try{if(MODE==='up'){if(pw!==$('apass2').value)return say("The two passwords don't match.",1);
+   say('Creating your account…');const r=await call('/functions/v1/signup',{email,password:pw});
+   if(!r.ok)return say(r.status?errOf(r.j):'No connection. Check your internet and try again.',1);
+   if(r.j.confirm){setMode('in');$('apass').value='';return say('Account created. We sent a link to '+email+'. Open it to confirm your email, then log in here.')}}
+  say('Logging in…');const r=await call('/auth/v1/token?grant_type=password',{email,password:pw});
+  if(!r.ok){const m=errOf(r.j);return say(!r.status?'No connection. Check your internet and try again.':/confirm/i.test(m+(r.j.error_code||''))?'Please confirm your email first. Open the link we emailed you, then log in.':/invalid/i.test(m)?'That email and password don\'t match.':m,1)}
+  keep(r.j);$('apass').value='';$('apass2').value='';say('');unlock()}
+ finally{b.disabled=false}};
+async function logout(){const t=S&&S.at;put(null);S=null;ADMIN=false;USERS=null;if(t)call('/auth/v1/logout',{},t);$('set').classList.remove('on');setMode('in');drawAcct();lock()}
+async function admin(body){const t=await token();if(!t){lock();return{ok:false,j:{error:'Please log in again.'}}}return call('/functions/v1/admin',body,t)}
+async function checkAdmin(){const r=await admin({action:'me'});ADMIN=!!(r.ok&&r.j.admin);drawAcct()}
+const when=t=>t?new Date(t).toLocaleString([], {month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}):'never';
+async function loadUsers(){UST='Loading accounts…';drawAcct();const r=await admin({action:'list'});
+ if(r.ok){USERS=r.j.users||[];UST=''}else UST=errOf(r.j);drawAcct()}
+function drawAcct(){const el=$('acct');if(!el)return;if(!S){el.innerHTML='';return}
+ let x=`<div class="arow"><div><span style="color:var(--mute);display:block;font-size:12px">Signed in as</span><b>${esc(S.email)}</b></div><button class="sm ghost" id="aout">Log out</button></div>`;
+ if(ADMIN){x+=`<div style="margin-top:10px"><button class="sm" id="aload">${USERS?'Refresh account list':'Show all accounts'}</button></div><div class="ust">${esc(UST)}</div>`;
+  if(USERS){const reg={};USERS.forEach(u=>{const k=[u.region,u.country==='United States'?'':u.country].filter(Boolean).join(', ')||'Unknown';reg[k]=(reg[k]||0)+1});
+   x+=`<div class="ulist"><b style="font-size:12px;color:var(--mute)">${USERS.length} ACCOUNT${USERS.length===1?'':'S'} · BY REGION: ${esc(Object.entries(reg).sort((a,b)=>b[1]-a[1]).map(([k,n])=>k+' '+n).join(' · '))}</b>`+
+   USERS.map(u=>`<div class="u"><b>${esc(u.email)}${u.confirmed?'':' <em style="font-style:normal;color:var(--note);font-weight:400">(email not confirmed)</em>'}</b><span>Signed up ${esc(when(u.created))} · last login ${esc(when(u.lastLogin))}</span><span>From ${esc([u.city,u.region,u.country].filter(Boolean).join(', ')||'unknown location')}${u.ip?' · IP '+esc(u.ip):''}${u.isp?' · '+esc(u.isp):''}</span>${u.email===S.email?'':`<div class="uact"><button data-pw="${esc(u.id)}">Set new password</button><button class="del" data-del="${esc(u.id)}">Remove</button></div>`}</div>`).join('')+'</div>'}}
+ el.innerHTML=x;$('aout').onclick=logout;const l=$('aload');if(l)l.onclick=loadUsers;
+ el.querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>{const u=USERS.find(v=>v.id===b.dataset.pw),box=b.parentNode;
+  box.innerHTML='<input type="text" placeholder="New password, 8+ characters" autocomplete="off" style="min-height:34px;font-size:14px;padding:4px 10px"><button>Save</button><button>Cancel</button>';
+  const [i,s,c]=box.children;i.focus();c.onclick=drawAcct;
+  s.onclick=async()=>{if(i.value.length<8){i.focus();return}s.disabled=true;const r=await admin({action:'password',id:u.id,password:i.value});UST=r.ok?'New password set for '+u.email+'. Let them know what it is.':errOf(r.j);drawAcct()}});
+ el.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const u=USERS.find(v=>v.id===b.dataset.del);
+  if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to remove '+u.email;return}
+  const r=await admin({action:'delete',id:u.id});if(r.ok){USERS=USERS.filter(v=>v.id!==u.id);UST='Removed '+u.email+'.'}else UST=errOf(r.j);drawAcct()})}
+window.__auth={token,logout};
+setMode('in');
+if(!S)lock();else{drawAcct();refresh().then(ok=>ok?unlock():lock())}
+})();
+</script>
 <script src="data.js"></script><script src="d3.min.js"></script>
 <script src="topojson-client.min.js"></script>
 <script>
@@ -439,7 +546,7 @@ function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('votema
 function idbGet(k){return Promise.race([idbGet0(k),new Promise(r=>setTimeout(()=>r(null),1500))])}
 async function idbGet0(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
 async function idbSet(k,v){try{const d=await idb();await new Promise(r=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=r;t.onerror=r})}catch(e){}}
-const APP_BUILD=13;//BUILD
+const APP_BUILD=14;//BUILD
 window.__BUILD=APP_BUILD;
 const APP_URL=DATA_URL.replace(/data\/$/,'app/');
 const BASE_MAN=()=>window.__DATAMAN||BUILT_MANIFEST;

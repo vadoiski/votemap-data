@@ -1,0 +1,6 @@
+# Both functions check who is calling themselves, so the gateway JWT check is off.
+[functions.signup]
+verify_jwt = false
+
+[functions.admin]
+verify_jwt = false
