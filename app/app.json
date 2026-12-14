@@ -1,11 +1,11 @@
 {
- "build": 15,
- "notes": "rev15: fixes typing on the sign-up screen",
+ "build": 16,
+ "notes": "rev16: version and Check for app updates on the login screen",
  "minApk": 23,
  "apk": {
   "code": 24,
   "name": "3.3",
   "url": "https://raw.githubusercontent.com/vadoiski/votemap-data/main/app/VoterMap.apk",
-  "notes": "rev15: fixes typing on the sign-up screen"
+  "notes": "rev16: version and Check for app updates on the login screen"
  }
 }

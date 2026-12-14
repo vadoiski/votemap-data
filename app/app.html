@@ -207,6 +207,7 @@ button.ghost{border-color:var(--line)}
 #auth .ago{width:100%;margin-top:16px;background:var(--acc);color:#fff}
 #auth .amsg{min-height:20px;font-size:13.5px;margin-top:10px;color:var(--mute)}
 #auth .amsg.err{color:#e0574f}
+.alnk{background:none;border:0;padding:0;min-height:0;font:inherit;color:var(--acc);text-decoration:underline;cursor:pointer}
 #auth .anote{font-size:12.5px;color:var(--note);margin:12px 0 0;line-height:1.45}
 #acct .arow{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--chip);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13.5px}
 #acct .arow b{word-break:break-all}
@@ -327,6 +328,8 @@ button.ghost{border-color:var(--line)}
  <button class="ago" id="ago" type="submit">Log in</button>
  <div class="amsg" id="amsg" aria-live="polite"></div>
  <p class="anote" id="anote-in">Forgot your password? Ask the person who shared the app with you to reset it.</p>
+ <p class="anote" id="aupw" hidden>Something not working? <button type="button" id="aupd" class="alnk">Check for app updates</button></p>
+ <p class="anote" id="authver"></p>
  <p class="anote" id="anote-up" hidden>When you create an account, we record the internet address (IP) you sign up from and its approximate location (city and state) so the app owner can see where sign-ups come from. Your password is stored scrambled (hashed), so nobody, including the app owner, can read it.</p>
 </form></div>
 <div id="set" role="dialog" aria-modal="true" aria-labelledby="setttl"><div class="box">
@@ -411,6 +414,9 @@ function drawAcct(){const el=$('acct');if(!el)return;if(!S){el.innerHTML='';retu
   if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to remove '+u.email;return}
   const r=await admin({action:'delete',id:u.id});if(r.ok){USERS=USERS.filter(v=>v.id!==u.id);UST='Removed '+u.email+'.'}else UST=errOf(r.j);drawAcct()})}
 window.__auth={token,logout};
+document.addEventListener('DOMContentLoaded',()=>{$('authver').textContent='App version rev'+(window.__BUILD||'?');if(!window.__APP)return;$('aupw').hidden=false});
+{$('aupd').onclick=async()=>{const b=$('aupd');if(!window.__appUpdate)return;b.disabled=true;say('Checking for updates…');
+ try{const m=await window.__appUpdate();say(m||'Could not check right now. Try again in a minute.')}catch(e){say('Could not check right now. Try again in a minute.',1)}finally{b.disabled=false}}}
 setMode('in');
 if(!S)lock();else{drawAcct();refresh().then(ok=>ok?unlock():lock())}
 })();
@@ -546,7 +552,7 @@ function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('votema
 function idbGet(k){return Promise.race([idbGet0(k),new Promise(r=>setTimeout(()=>r(null),1500))])}
 async function idbGet0(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
 async function idbSet(k,v){try{const d=await idb();await new Promise(r=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=r;t.onerror=r})}catch(e){}}
-const APP_BUILD=15;//BUILD
+const APP_BUILD=16;//BUILD
 window.__BUILD=APP_BUILD;
 const APP_URL=DATA_URL.replace(/data\/$/,'app/');
 const BASE_MAN=()=>window.__DATAMAN||BUILT_MANIFEST;
@@ -866,6 +872,7 @@ async function checkUpdates(manual){if(!window.__APP||!DATA_URL)return;DSTAT='Ch
  catch(e){DSTAT=manual?'Could not reach the update server. Using the data saved on this phone.':''}
  if($('set').classList.contains('on'))drawData()}
 $('apkgo').onclick=()=>{const a=appInfo();if(a&&a.apk&&a.apk.url)location.href=a.apk.url};$('apkno').onclick=()=>$('apkup').classList.remove('on');
+window.__appUpdate=async()=>{await checkUpdates(true);return DSTAT};
 const WEEK=7*864e5;if(window.__APP&&DATA_URL){const lc=Date.parse(lsGet('lastcheck')||0)||0;if(Date.now()-lc>WEEK)setTimeout(()=>checkUpdates(false),2500)}
 
 const CMPN={pres:'2024 presidential vote',reg:'Party registration lead'};
