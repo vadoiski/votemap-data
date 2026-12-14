@@ -1,6 +1,6 @@
 // Admin actions for the account list. Only emails listed in the ADMIN_EMAILS secret may use it.
 // POST with header Authorization: Bearer <signed-in user's access token>
-//   { action: "me" }                         -> { admin: true|false }
+//   { action: "me" }                         -> { admin: true|false } (the app calls this after every login)
 //   { action: "list" }                       -> { users: [...] }
 //   { action: "password", id, password }     -> sets a new password (and marks the email confirmed)
 //   { action: "delete", id }                 -> removes the account
@@ -27,6 +27,30 @@ function envKey(legacy: string, multi: string): string {
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
+function clientIp(req: Request): string {
+  const xff = req.headers.get("x-forwarded-for") || "";
+  return (xff.split(",")[0] || req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "").trim();
+}
+
+async function locate(ip: string) {
+  if (!ip) return {};
+  const tries: [string, (j: any) => any][] = [
+    [`https://ipwho.is/${encodeURIComponent(ip)}`, (j) => j.success === false ? null :
+      { city: j.city, region: j.region, country: j.country, isp: j.connection?.isp, lat: j.latitude, lon: j.longitude }],
+    [`https://ipapi.co/${encodeURIComponent(ip)}/json/`, (j) => j.error ? null :
+      { city: j.city, region: j.region, country: j.country_name, isp: j.org, lat: j.latitude, lon: j.longitude }],
+  ];
+  for (const [url, pick] of tries) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(4000) });
+      if (!r.ok) continue;
+      const loc = pick(await r.json());
+      if (loc) return loc;
+    } catch (_) { /* try the next service */ }
+  }
+  return {};
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
@@ -36,6 +60,14 @@ Deno.serve(async (req) => {
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: who, error: we } = await admin.auth.getUser(token);
   if (we || !who?.user) return json({ error: "Please log in again." }, 401);
+  // Accounts made another way (for example added in the Supabase dashboard) have no sign-up
+  // location yet: record the IP and location of their first login instead.
+  if (!(who.user.app_metadata as any)?.signup) {
+    const ip = clientIp(req);
+    const signup = { ip, at: new Date().toISOString(), via: "first login", ...(await locate(ip)) };
+    const { error } = await admin.auth.admin.updateUserById(who.user.id, { app_metadata: { signup } });
+    if (error) console.error("could not save first-login location", error.message);
+  }
   const admins = (Deno.env.get("ADMIN_EMAILS") || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
   const isAdmin = admins.includes((who.user.email || "").toLowerCase());
 
