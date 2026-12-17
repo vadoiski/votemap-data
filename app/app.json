@@ -1,11 +1,11 @@
 {
- "build": 16,
- "notes": "rev16: version and Check for app updates on the login screen",
+ "build": 17,
+ "notes": "rev17: 2026 House results for New Mexico; same screens as the web map",
  "minApk": 23,
  "apk": {
   "code": 24,
   "name": "3.3",
   "url": "https://raw.githubusercontent.com/vadoiski/votemap-data/main/app/VoterMap.apk",
-  "notes": "rev16: version and Check for app updates on the login screen"
+  "notes": "rev17: 2026 House results for New Mexico; same screens as the web map"
  }
 }
