@@ -334,8 +334,8 @@ button.ghost{border-color:var(--line)}
 </form></div>
 <div id="set" role="dialog" aria-modal="true" aria-labelledby="setttl"><div class="box">
  <div class="top"><h3 id="setttl">Settings</h3><button class="x" id="setx" aria-label="Close settings">✕</button></div>
- <h4>Account</h4>
- <div id="acct"></div>
+ <div id="acctw" hidden><h4>Account</h4>
+ <div id="acct"></div></div>
  <h4>Appearance</h4>
  <div class="seg" role="group" aria-label="Theme"><button id="th-dark" aria-pressed="true">🌙 Dark</button><button id="th-light" aria-pressed="false">☀️ Light</button></div>
  <h4>Map data</h4>
@@ -355,7 +355,10 @@ button.ghost{border-color:var(--line)}
 (function(){
 const SB_URL='https://wyarzszcndcpngoulhvp.supabase.co';//SB_URL
 const SB_KEY='sb_publishable_ahMGgZQRfcpo8daZrGttNQ_6ICEVLMm';//SB_KEY
-if(!SB_URL||!SB_KEY)return;
+/* Login runs only in the Android app (loaded from file://). The web map is hosted on claude.ai,
+   whose pages can't reach Supabase, so it opens straight to the map. */
+if(!SB_URL||!SB_KEY||location.protocol!=='file:')return;
+document.getElementById('acctw').hidden=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const get=()=>{try{return JSON.parse(localStorage.getItem('auth')||'null')}catch(e){return null}};
